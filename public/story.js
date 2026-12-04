@@ -1185,6 +1185,40 @@ function renderSurpriseMemoryStrip(items) {
     const canMakeVideo = mediaItems.some((item) => item.kind === 'image' || item.kind === 'video');
     surpriseMemoryMake.disabled = !canMakeVideo;
 }
+
+async function applyPhotoMatchedTheme(items) {
+    const photos = items.filter((item) => item.kind === 'image' && item.mediaUrl).slice(0, 6);
+    if (!photos.length) return;
+    const samples = await Promise.all(photos.map(async (item) => {
+        try {
+            const image = new Image();
+            image.src = item.mediaUrl;
+            if (image.decode) await image.decode();
+            else await waitForMedia(image, 'load');
+            const canvas = document.createElement('canvas');
+            canvas.width = 12; canvas.height = 12;
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) return null;
+            context.drawImage(image, 0, 0, 12, 12);
+            const pixels = context.getImageData(0, 0, 12, 12).data;
+            let red = 0, green = 0, blue = 0, weightSum = 0;
+            for (let index = 0; index < pixels.length; index += 4) {
+                const r = pixels[index], g = pixels[index + 1], b = pixels[index + 2];
+                const brightness = (r + g + b) / 3;
+                const saturation = Math.max(r, g, b) - Math.min(r, g, b);
+                const weight = pixels[index + 3] / 255 * Math.max(.15, saturation / 100) * (brightness > 28 && brightness < 238 ? 1 : .35);
+                red += r * weight; green += g * weight; blue += b * weight; weightSum += weight;
+            }
+            return weightSum ? [red / weightSum, green / weightSum, blue / weightSum] : null;
+        } catch { return null; }
+    }));
+    const valid = samples.filter(Boolean);
+    if (!valid.length) return;
+    const color = [0, 1, 2].map((channel) => Math.round(valid.reduce((sum, rgb) => sum + rgb[channel], 0) / valid.length));
+    const accent = color.join(', ');
+    document.documentElement.style.setProperty('--memory-accent-rgb', accent);
+}
+
 function launchLoveMovie() {
     movieStudio.hidden = false;
     movieStudio.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1476,6 +1510,7 @@ async function loadStoryMemories() {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'Memories could not be loaded.');
         storyItems.splice(0, storyItems.length, ...(data.items || []));
+        applyPhotoMatchedTheme(storyItems);
         applyStoryFilter(activeStoryFilter);
         const story = data.story || {};
         filmStoryMessage = story.message || '';

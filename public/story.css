@@ -1962,7 +1962,7 @@ body { overflow-x:hidden; overflow-y:auto; }
   z-index:18;
   width:clamp(64px,17vw,112px);
   height:clamp(82px,22vw,142px);
-  object-fit:cover;
+  object-fit:contain;
   border:2px solid rgba(255,240,247,.94);
   border-radius:13px;
   background:#311629;
@@ -1994,6 +1994,17 @@ body { overflow-x:hidden; overflow-y:auto; }
 @media(prefers-reduced-motion:reduce) {
   .story-photo-burst { display:none!important; animation:none!important; }
 }
+
+/* Match the gift page's glow to the actual shared photographs. */
+:root{--memory-accent-rgb:232,92,145}
+.page{background:radial-gradient(ellipse at 18% 82%,rgba(var(--memory-accent-rgb),.28),transparent 48%),radial-gradient(ellipse at 84% 18%,rgba(var(--memory-accent-rgb),.17),transparent 43%),linear-gradient(145deg,#09070d,#17101b 52%,#0c0811)}
+.orb1{background:rgb(var(--memory-accent-rgb))}
+.orb2{background:color-mix(in srgb,rgb(var(--memory-accent-rgb)),#7655a9 38%)}
+.card{border-color:rgba(var(--memory-accent-rgb),.32);box-shadow:0 35px 100px #0009,0 0 70px rgba(var(--memory-accent-rgb),.12),inset 0 1px 0 #ffffff1a}
+.card-light{background:radial-gradient(circle,rgba(var(--memory-accent-rgb),.28),transparent 68%)}
+.surprise-memory-tile img{object-fit:contain;background:linear-gradient(145deg,#38253a,#16101c)}
+.story-memory img.story-media{padding:0;background:radial-gradient(ellipse at center,rgba(var(--memory-accent-rgb),.3),#151019 76%)}
+@supports not (color:color-mix(in srgb,red,blue)){.orb2{background:#7655a9}}
 
 /* A warm, touch-friendly full-screen photo album with a timed slideshow. */
 .story-memory{border-color:#fff3;background:linear-gradient(155deg,#fff2,#ffffff08);box-shadow:0 18px 44px #0004,0 1px #fff2 inset}
