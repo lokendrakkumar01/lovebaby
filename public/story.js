@@ -720,6 +720,18 @@ const memoryGrid = document.getElementById('story-memories');
 const storyError = document.getElementById('story-error');
 const storyItems = [];
 let activeStoryFilter = 'all';
+let favoritesOnly = false;
+const storySearch = document.getElementById('story-search');
+const storySort = document.getElementById('story-sort');
+const favoritesToggle = document.getElementById('story-favorites-toggle');
+const favoritesCount = document.getElementById('story-favorites-count');
+const resultsCount = document.getElementById('story-results-count');
+const favoritesStorageKey = `little-moments-favorites:${storyToken || 'story'}`;
+let favoriteMemoryIds = new Set();
+try {
+    const savedFavorites = JSON.parse(localStorage.getItem(favoritesStorageKey) || '[]');
+    if (Array.isArray(savedFavorites)) favoriteMemoryIds = new Set(savedFavorites.filter((id) => typeof id === 'string').slice(0, 2000));
+} catch { /* Favorites stay available for this page even when browser storage is disabled. */ }
 let storyViewerFocus = null;
 let filmItems = [];
 let filmIndex = 0;
@@ -1228,7 +1240,10 @@ document.addEventListener('keydown', (event) => {
 function renderStoryMemories(items) {
     memoryGrid.replaceChildren();
     if (!items.length) {
-        const emptyCopy = storyItems.length
+        const hasActiveSearch = storySearch.value.trim() || favoritesOnly;
+        const emptyCopy = hasActiveSearch
+            ? 'No memories match these filters yet. Try another search or show all memories.'
+            : storyItems.length
             ? `There are no ${{ image: 'photos', video: 'videos', note: 'notes' }[activeStoryFilter] || 'memories'} in this story yet.`
             : 'The memory gallery is waiting for its first photo, video or note.';
         memoryGrid.append(storyText('p', 'story-load-error', emptyCopy));
@@ -1240,6 +1255,18 @@ function renderStoryMemories(items) {
         card.dataset.kind = item.kind;
         card.id = `memory-${item.id}`;
         card.style.animationDelay = `${Math.min(index * 35, 300)}ms`;
+        const isFavorite = favoriteMemoryIds.has(item.id);
+        const favoriteButton = storyText('button', `story-memory-favorite${isFavorite ? ' is-favorite' : ''}`, isFavorite ? '♥' : '♡');
+        favoriteButton.type = 'button';
+        favoriteButton.setAttribute('aria-label', `${isFavorite ? 'Remove from' : 'Add to'} favorites`);
+        favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+        favoriteButton.addEventListener('click', () => {
+            if (favoriteMemoryIds.has(item.id)) favoriteMemoryIds.delete(item.id);
+            else favoriteMemoryIds.add(item.id);
+            try { localStorage.setItem(favoritesStorageKey, JSON.stringify([...favoriteMemoryIds])); } catch { /* The current page still reflects this change. */ }
+            renderStoryMemories(getVisibleStoryItems());
+        });
+        card.append(favoriteButton);
         if (item.kind === 'image' || item.kind === 'video') {
             const media = document.createElement(item.kind === 'video' ? 'video' : 'img');
             media.className = 'story-media';
@@ -1352,13 +1379,33 @@ function applyStoryFilter(filter) {
         const labels = { all: 'All', image: 'Photos', video: 'Videos', note: 'Notes' };
         button.textContent = `${labels[button.dataset.storyFilter]} · ${counts[button.dataset.storyFilter]}`;
     });
-    const visible = storyItems.filter((item) => filter === 'all' || item.kind === filter);
+    const visible = getVisibleStoryItems();
+    favoritesCount.textContent = String(favoriteMemoryIds.size);
+    resultsCount.textContent = `${visible.length} of ${storyItems.length} memories`;
     renderStoryMemories(visible);
+}
+
+function getVisibleStoryItems() {
+    const query = storySearch.value.trim().toLocaleLowerCase();
+    const direction = storySort.value === 'oldest' ? 1 : -1;
+    return storyItems
+        .filter((item) => activeStoryFilter === 'all' || item.kind === activeStoryFilter)
+        .filter((item) => !favoritesOnly || favoriteMemoryIds.has(item.id))
+        .filter((item) => !query || [item.caption, item.text, item.ownerName, item.kind].some((value) => String(value || '').toLocaleLowerCase().includes(query)))
+        .sort((a, b) => direction * ((Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0)));
 }
 
 document.getElementById('story-filters').addEventListener('click', (event) => {
     const button = event.target.closest('[data-story-filter]');
     if (button) applyStoryFilter(button.dataset.storyFilter);
+});
+storySearch.addEventListener('input', () => applyStoryFilter(activeStoryFilter));
+storySort.addEventListener('change', () => applyStoryFilter(activeStoryFilter));
+favoritesToggle.addEventListener('click', () => {
+    favoritesOnly = !favoritesOnly;
+    favoritesToggle.setAttribute('aria-pressed', String(favoritesOnly));
+    favoritesToggle.classList.toggle('is-active', favoritesOnly);
+    applyStoryFilter(activeStoryFilter);
 });
 
 async function loadStoryMemories() {

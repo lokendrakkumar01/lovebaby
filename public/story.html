@@ -10,7 +10,7 @@
 
 <title>My Jaan 💗</title>
 
-<link rel="stylesheet" href="/story.css?v=playable-movie-5">
+<link rel="stylesheet" href="/story.css?v=story-tools-1">
 </head>
 
 
@@ -263,6 +263,12 @@
     <button type="button" data-story-filter="video" aria-pressed="false">Videos</button>
     <button type="button" data-story-filter="note" aria-pressed="false">Notes</button>
   </nav>
+  <div class="story-tools" aria-label="Search and organize memories">
+    <label class="story-search-label" for="story-search">⌕ <span class="sr-only">Search memories</span><input id="story-search" type="search" placeholder="Search captions, notes or people…" autocomplete="off"></label>
+    <label class="story-sort-label" for="story-sort">Sort <select id="story-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+    <button class="story-favorites-toggle" id="story-favorites-toggle" type="button" aria-pressed="false">♡ Favorites <span id="story-favorites-count">0</span></button>
+  </div>
+  <p class="story-results-count" id="story-results-count" aria-live="polite"></p>
   <div class="story-grid" id="story-memories"></div>
   <p class="story-load-error" id="story-error" role="status"></p>
 </section>
@@ -280,7 +286,7 @@
   </div>
 </section>
 
-<script src="/story.js?v=playable-movie-7" defer></script>
+<script src="/story.js?v=story-tools-1" defer></script>
 
 </body>
 </html>
