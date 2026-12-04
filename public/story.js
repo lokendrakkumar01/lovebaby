@@ -733,6 +733,10 @@ try {
     if (Array.isArray(savedFavorites)) favoriteMemoryIds = new Set(savedFavorites.filter((id) => typeof id === 'string').slice(0, 2000));
 } catch { /* Favorites stay available for this page even when browser storage is disabled. */ }
 let storyViewerFocus = null;
+let storyViewerItems = [];
+let storyViewerIndex = 0;
+let storyViewerTimer = null;
+let storyViewerPlaying = false;
 let filmItems = [];
 let filmIndex = 0;
 let filmPlaying = false;
@@ -1208,16 +1212,49 @@ function storyText(tag, className, value) {
 
 function openStoryViewer(item) {
     const viewer = document.getElementById('story-viewer');
-    const content = document.getElementById('story-viewer-content');
-    const media = document.createElement(item.kind === 'video' ? 'video' : 'img');
-    media.src = item.mediaUrl;
-    media.alt = item.caption || 'A memory shared with love';
-    if (item.kind === 'video') { media.controls = true; media.playsInline = true; media.preload = 'metadata'; }
-    content.replaceChildren(media);
+    storyViewerItems = storyItems.filter((entry) => (entry.kind === 'image' || entry.kind === 'video') && entry.mediaUrl);
+    storyViewerIndex = Math.max(0, storyViewerItems.findIndex((entry) => entry.id === item.id));
+    renderStoryViewerItem();
     storyViewerFocus = document.activeElement;
     viewer.hidden = false;
     document.body.classList.add('story-viewer-open');
     document.getElementById('story-viewer-close').focus();
+}
+
+function renderStoryViewerItem() {
+    const item = storyViewerItems[storyViewerIndex];
+    if (!item) return;
+    const content = document.getElementById('story-viewer-content');
+    const media = document.createElement(item.kind === 'video' ? 'video' : 'img');
+    media.src = item.mediaUrl;
+    media.alt = item.caption || 'A memory shared with love';
+    if (item.kind === 'video') { media.controls = true; media.playsInline = true; media.preload = 'metadata'; stopStoryViewerSlideshow(); }
+    content.replaceChildren(media);
+    document.getElementById('story-viewer-caption').textContent = `${item.caption || (item.kind === 'video' ? 'A moment in motion' : 'A moment to keep')} · ${storyViewerIndex + 1} / ${storyViewerItems.length}`;
+    document.getElementById('story-viewer-prev').disabled = storyViewerItems.length < 2;
+    document.getElementById('story-viewer-next').disabled = storyViewerItems.length < 2;
+}
+
+function moveStoryViewer(direction) {
+    if (!storyViewerItems.length) return;
+    storyViewerIndex = (storyViewerIndex + direction + storyViewerItems.length) % storyViewerItems.length;
+    renderStoryViewerItem();
+    if (storyViewerPlaying) scheduleStoryViewerSlideshow();
+}
+
+function scheduleStoryViewerSlideshow() {
+    clearTimeout(storyViewerTimer);
+    const currentItem = storyViewerItems[storyViewerIndex];
+    if (!storyViewerPlaying || currentItem?.kind === 'video') return;
+    storyViewerTimer = setTimeout(() => moveStoryViewer(1), 5000);
+}
+
+function stopStoryViewerSlideshow() {
+    storyViewerPlaying = false;
+    clearTimeout(storyViewerTimer);
+    const button = document.getElementById('story-viewer-play');
+    button.setAttribute('aria-pressed', 'false');
+    button.textContent = '▶ Play slideshow · 5 sec each';
 }
 
 function closeStoryViewer() {
@@ -1225,16 +1262,29 @@ function closeStoryViewer() {
     if (viewer.hidden) return;
     viewer.hidden = true;
     document.getElementById('story-viewer-content').replaceChildren();
+    stopStoryViewerSlideshow();
     document.body.classList.remove('story-viewer-open');
     storyViewerFocus?.focus?.();
 }
 
 document.getElementById('story-viewer-close').addEventListener('click', closeStoryViewer);
+document.getElementById('story-viewer-prev').addEventListener('click', () => moveStoryViewer(-1));
+document.getElementById('story-viewer-next').addEventListener('click', () => moveStoryViewer(1));
+document.getElementById('story-viewer-play').addEventListener('click', () => {
+    storyViewerPlaying = !storyViewerPlaying;
+    const button = document.getElementById('story-viewer-play');
+    button.setAttribute('aria-pressed', String(storyViewerPlaying));
+    button.textContent = storyViewerPlaying ? 'Ⅱ Pause slideshow' : '▶ Play slideshow · 5 sec each';
+    scheduleStoryViewerSlideshow();
+});
 document.getElementById('story-viewer').addEventListener('click', (event) => {
     if (event.target.id === 'story-viewer') closeStoryViewer();
 });
 document.addEventListener('keydown', (event) => {
+    if (document.getElementById('story-viewer').hidden) return;
     if (event.key === 'Escape') closeStoryViewer();
+    if (event.key === 'ArrowRight') moveStoryViewer(1);
+    if (event.key === 'ArrowLeft') moveStoryViewer(-1);
 });
 
 function renderStoryMemories(items) {
