@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#180d20">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Birthday Surprise · My Jaan</title>
+  <link rel="stylesheet" href="/birthday.css">
+  <script src="/birthday-sound.js" defer></script>
+  <script src="/birthday.js" defer></script>
+</head>
+<body>
+  <div class="birthday-atmosphere" aria-hidden="true"></div>
+  <main class="birthday-shell">
+    <p id="birthday-loading" role="status">Preparing your surprise…</p>
+    <section id="birthday-countdown" class="birthday-panel birthday-countdown" hidden>
+      <span class="birthday-kicker">A surprise is on its way</span>
+      <div class="birthday-orb" aria-hidden="true">♡</div>
+      <h1>Something lovely awaits</h1>
+      <p>For a very special birthday, 1 January 2027.</p>
+      <div class="birthday-clock" aria-label="Time until the surprise">
+        <div><strong id="days">00</strong><span>Days</span></div><div><strong id="hours">00</strong><span>Hours</span></div>
+        <div><strong id="minutes">00</strong><span>Minutes</span></div><div><strong id="seconds">00</strong><span>Seconds</span></div>
+      </div>
+      <button id="enable-sound" class="birthday-button" type="button">Enable surprise sound</button>
+      <p id="sound-hint" class="birthday-hint" role="status">Tap once to prepare the birthday tune.</p>
+      <button id="preview-reveal" class="birthday-button secondary" type="button" hidden>Preview reveal</button>
+    </section>
+    <section id="birthday-locked" class="birthday-panel" hidden>
+      <span class="birthday-kicker">A secret for you</span><h1>Enter your passcode</h1>
+      <form id="birthday-unlock"><label for="birthday-code">Birthday passcode</label><input id="birthday-code" type="password" autocomplete="off" required maxlength="72"><button class="birthday-button" type="submit">Open surprise</button></form>
+      <p id="unlock-status" role="status"></p>
+    </section>
+    <section id="birthday-celebration" hidden>
+      <div class="birthday-panel birthday-hero">
+        <span class="birthday-kicker">Your birthday celebration</span>
+        <div class="birthday-gift" aria-hidden="true"><span class="birthday-gift-bow"></span><span class="birthday-gift-box"></span></div>
+        <h1 id="birthday-title"></h1><p id="birthday-subtitle"></p>
+        <button class="birthday-button" id="open-gift" type="button">Open your surprise ♡</button>
+      </div>
+      <section id="birthday-letter" class="birthday-panel birthday-letter" hidden>
+        <span class="birthday-kicker">A letter for you</span><h2>My dearest,</h2>
+        <p id="birthday-letter-text" aria-live="off"></p>
+        <div class="birthday-actions"><button id="skip-letter" class="birthday-button secondary" type="button">Show full letter</button><button id="open-gallery" class="birthday-button" type="button">See our memories</button></div>
+      </section>
+      <section id="birthday-gallery" class="birthday-panel birthday-gallery" hidden>
+        <span class="birthday-kicker">Our moments</span><h2>Birthday memories</h2>
+        <div class="birthday-actions"><button id="story-mode" class="birthday-button secondary" type="button" aria-pressed="true">Story</button><button id="grid-mode" class="birthday-button secondary" type="button" aria-pressed="false">Grid</button></div>
+        <div id="birthday-gallery-content"></div>
+        <p id="birthday-closing" class="birthday-closing"></p>
+      </section>
+    </section>
+    <section id="birthday-disabled" class="birthday-panel" hidden><span class="birthday-kicker">My Jaan</span><h1>Come back soon</h1><p>This surprise is not available yet.</p></section>
+    <p id="birthday-error" role="alert" hidden></p>
+  </main>
+  <button id="birthday-sound-control" class="birthday-sound-control" type="button" hidden>Play sound</button>
+  <div id="birthday-confetti" class="birthday-confetti" aria-hidden="true"></div>
+  <div id="birthday-viewer" class="birthday-viewer" role="dialog" aria-modal="true" aria-label="Birthday memory viewer" hidden>
+    <div class="birthday-viewer-top"><span id="viewer-count"></span><div class="birthday-viewer-top-actions"><button id="viewer-sound" class="birthday-button secondary" type="button">Play sound</button><button id="viewer-close" class="birthday-button secondary" type="button">Close</button></div></div>
+    <div id="viewer-media" class="birthday-viewer-media"></div>
+    <p id="viewer-caption" class="birthday-viewer-caption"></p>
+    <div class="birthday-viewer-controls"><button id="viewer-prev" class="birthday-button secondary" type="button">‹ Previous</button><button id="viewer-next" class="birthday-button secondary" type="button">Next ›</button></div>
+  </div>
+</body>
+</html>

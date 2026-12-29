@@ -14,6 +14,7 @@ import { MongoClient, ObjectId } from 'mongodb';
 import multer from 'multer';
 import { fileURLToPath } from 'node:url';
 import { normalizeSpotifyTrack, spotifySearchError } from './lib/spotify.js';
+import { installBirthdayRoutes } from './lib/birthday.js';
 
 const required = ['MONGODB_URI', 'SESSION_SECRET', 'CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'];
 const missing = required.filter((key) => !process.env[key]);
@@ -35,6 +36,8 @@ await client.connect();
 const db = client.db(process.env.MONGODB_DB || 'little_moments');
 const users = db.collection('users');
 const entries = db.collection('entries');
+const birthdayMedia = db.collection('birthday_media');
+const birthdaySettings = db.collection('birthday_settings');
 const userHiddenMemories = db.collection('user_hidden_memories');
 const spotifyOAuthStates = db.collection('spotify_oauth_states');
 const systemGalleryId = new ObjectId('000000000000000000000001');
@@ -58,8 +61,8 @@ app.disable('x-powered-by');
 app.use(helmet({
   contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"],
-    imgSrc: ["'self'", 'https://res.cloudinary.com', 'https://i.scdn.co', 'data:'],
-    mediaSrc: ["'self'", 'https://res.cloudinary.com'],
+    imgSrc: ["'self'", 'https://res.cloudinary.com', 'https://i.scdn.co', 'data:', 'blob:'],
+    mediaSrc: ["'self'", 'https:', 'blob:'],
     connectSrc: ["'self'"], frameSrc: ["'self'", 'https://open.spotify.com'], fontSrc: ["'self'"], objectSrc: ["'none'"],
     baseUri: ["'self'"], frameAncestors: ["'none'"], formAction: ["'self'"]
   } },
@@ -90,6 +93,7 @@ const adminCookie = { ...sessionCookie, maxAge: 4 * 60 * 60 * 1000 };
 const sessionLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many sign-in attempts. Please try again in 15 minutes.' } });
 const adminLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many admin sign-in attempts. Please try again in 15 minutes.' } });
 const uploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Upload limit reached. Please try again later.' } });
+const birthdayUploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Birthday upload limit reached. Please try again later.' } });
 const spotifyAuthLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many Spotify connection attempts. Please try again later.' } });
 const spotifySearchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Song search is busy. Please wait a minute and try again.' } });
 
@@ -583,7 +587,7 @@ function uploadCloudinaryVideo(path, options) {
   });
 }
 
-async function saveMedia(ownerId, req) {
+async function saveMedia(ownerId, req, collection = entries) {
   if (!req.file) {
     const error = new Error('Choose a photo or video to upload.');
     error.statusCode = 400;
@@ -625,7 +629,7 @@ async function saveMedia(ownerId, req) {
     createdAt: new Date()
   };
   try {
-    const result = await entries.insertOne(entry);
+    const result = await collection.insertOne(entry);
     entry._id = result.insertedId;
   } catch (error) {
     await cloudinary.uploader.destroy(uploaded.public_id, { resource_type: resourceType, type: 'authenticated' }).catch(() => {});
@@ -1095,6 +1099,10 @@ app.delete('/api/admin/items/:id', requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
+installBirthdayRoutes({ app, birthdayMedia, birthdaySettings, entries, users, systemGalleryId, requireAdmin,
+  verifySignedToken, parseCookies, saveMedia, streamMedia, destroyCloudMedia, cloudinary, memoryUpload, birthdayUploadLimiter, rateLimit, isProduction });
+
+app.get(['/birthday', '/birthday/'], (_req, res) => res.sendFile(fileURLToPath(new URL('./public/birthday.html', import.meta.url))));
 app.use('/assets', (_req, res) => res.sendStatus(404));
 app.use(express.static('public', { index: 'index.html', maxAge: isProduction ? '1h' : 0, etag: true }));
 app.get(['/s/:token', '/add/:token', '/'], (_req, res) => res.sendFile(fileURLToPath(new URL('./public/index.html', import.meta.url))));
