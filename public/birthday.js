@@ -3,7 +3,8 @@
   const params = new URLSearchParams(location.search);
   let state = '', target = 0, serverBase = 0, clockBase = 0, sound = null, armed = false;
   let media = [], index = 0, mode = 'story', viewerFocus = null, typing = null, heroTyping = null, heroTimer = null;
-  let heroHeading = '', heroSubtitle = '', heroComplete = false, heroSequence = 0, letterText = '', touchX = null;
+  let heroHeading = '', heroSubtitle = '', heroComplete = false, heroSequence = 0;
+  let letterText = '', letterPages = [], letterPageIndex = 0, letterTurnTimer = null, touchX = null;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -107,12 +108,53 @@
     showFeatured();
     celebrate(); if (!sound?.playing) { armed = true; playSound(); }
     $('birthday-letter').hidden = false; $('birthday-letter').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    clearInterval(typing);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('birthday-letter-text').textContent = letterText; return; }
-    typing = typeWords($('birthday-letter-text'), letterText, 170, () => { typing = null; });
+    letterPages = paginateLetter(letterText); letterPageIndex = 0; showLetterPage(0, false);
   });
-  $('skip-letter').addEventListener('click', () => { clearInterval(typing); $('birthday-letter-text').textContent = letterText; });
-  $('open-gallery').addEventListener('click', () => { clearInterval(typing); $('birthday-letter-text').textContent = letterText; $('birthday-gallery').hidden = false; $('birthday-gallery').scrollIntoView({ behavior: 'smooth' }); });
+  function paginateLetter(text) {
+    const paragraphs = String(text).split(/\n\s*\n/u).map((paragraph) => paragraph.trim()).filter(Boolean);
+    const pages = [];
+    for (const paragraph of paragraphs.length ? paragraphs : [String(text).trim()]) {
+      const words = paragraph.match(/\S+/gu) || [];
+      let lines = [], line = '';
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (candidate.length > 300 && line) { lines.push(line); line = word; }
+        else line = candidate;
+      }
+      if (line) lines.push(line);
+      pages.push(...lines);
+    }
+    return pages.length ? pages : ['A little note, written with love. ♡'];
+  }
+  function showLetterPage(position, animate = true) {
+    clearInterval(typing); clearTimeout(letterTurnTimer);
+    letterPageIndex = Math.max(0, Math.min(position, letterPages.length - 1));
+    const page = $('birthday-book-page');
+    const display = () => {
+      $('birthday-book-count').textContent = `${String(letterPageIndex + 1).padStart(2, '0')} / ${String(letterPages.length).padStart(2, '0')}`;
+      $('birthday-previous-page').disabled = letterPageIndex === 0;
+      $('birthday-next-page').textContent = letterPageIndex === letterPages.length - 1 ? 'See our memories →' : 'Turn the page →';
+      page.classList.remove('is-turning');
+      typing = typeWords($('birthday-letter-text'), letterPages[letterPageIndex], 145, () => { typing = null; });
+    };
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { display(); return; }
+    page.classList.add('is-turning');
+    letterTurnTimer = setTimeout(display, 280);
+  }
+  $('skip-letter').addEventListener('click', () => {
+    clearInterval(typing); $('birthday-letter-text').textContent = letterPages[letterPageIndex] || '';
+  });
+  $('birthday-previous-page').addEventListener('click', () => showLetterPage(letterPageIndex - 1));
+  $('birthday-next-page').addEventListener('click', () => {
+    if (letterPageIndex < letterPages.length - 1) showLetterPage(letterPageIndex + 1);
+    else openGallery();
+  });
+  function openGallery() {
+    clearInterval(typing); clearTimeout(letterTurnTimer);
+    $('birthday-letter-text').textContent = letterPages[letterPageIndex] || '';
+    $('birthday-gallery').hidden = false; $('birthday-gallery').scrollIntoView({ behavior: 'smooth' });
+  }
+  $('open-gallery').addEventListener('click', openGallery);
 
   function mediaFrame(item, { controls = false, lazy = false } = {}) {
     const frame = document.createElement('div'); frame.className = 'birthday-frame is-loading';

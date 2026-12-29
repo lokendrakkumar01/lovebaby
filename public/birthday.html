@@ -48,8 +48,19 @@
       </div>
       <section id="birthday-letter" class="birthday-panel birthday-letter" hidden>
         <span class="birthday-kicker">A letter for you</span><h2>My dearest,</h2>
-        <p id="birthday-letter-text" aria-live="off"></p>
-        <div class="birthday-actions"><button id="skip-letter" class="birthday-button secondary" type="button">Show full letter</button><button id="open-gallery" class="birthday-button" type="button">See our memories</button></div>
+        <div class="birthday-book">
+          <div class="birthday-book-heading"><span>WRITTEN WITH LOVE</span><span id="birthday-book-count">01 / 01</span></div>
+          <article id="birthday-book-page" class="birthday-book-page" aria-live="polite">
+            <span class="birthday-book-flourish" aria-hidden="true">♡</span>
+            <p id="birthday-letter-text" aria-live="off"></p>
+            <span class="birthday-book-signoff">always, my jaan ♡</span>
+          </article>
+          <div class="birthday-book-controls">
+            <button id="birthday-previous-page" class="birthday-button secondary" type="button" disabled>‹ Previous page</button>
+            <button id="birthday-next-page" class="birthday-button" type="button">Turn the page →</button>
+          </div>
+        </div>
+        <div class="birthday-actions"><button id="skip-letter" class="birthday-button secondary" type="button">Show this page</button><button id="open-gallery" class="birthday-button" type="button">See our memories</button></div>
       </section>
       <section id="birthday-gallery" class="birthday-panel birthday-gallery" hidden>
         <span class="birthday-kicker">Our moments</span><h2>Birthday memories</h2>
