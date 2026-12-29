@@ -2,7 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   let state = '', target = 0, serverBase = 0, clockBase = 0, sound = null, armed = false;
-  let media = [], index = 0, mode = 'story', viewerFocus = null, typing = null, letterText = '', touchX = null;
+  let media = [], index = 0, mode = 'story', viewerFocus = null, typing = null, heroTyping = null, heroTimer = null;
+  let heroHeading = '', heroSubtitle = '', heroComplete = false, heroSequence = 0, letterText = '', touchX = null;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -44,9 +45,10 @@
         const wasCountdown = state === 'countdown';
         const firstReveal = state !== 'celebration';
         showState('celebration');
-        $('birthday-title').textContent = data.content.heading; $('birthday-subtitle').textContent = data.content.subtitle;
+        heroHeading = data.content.heading; heroSubtitle = data.content.subtitle;
         letterText = data.content.message; $('birthday-closing').textContent = data.content.closing;
         media = data.media || []; renderFeatured(); renderGallery();
+        if (firstReveal) startHeroSequence();
         $('birthday-sound-control').hidden = false;
         if (firstReveal) celebrate();
         if (armed || wasCountdown || firstReveal) await playSound();
@@ -98,15 +100,12 @@
     catch (error) { $('unlock-status').textContent = error.message; }
   });
   $('open-gift').addEventListener('click', () => {
+    showFeatured();
     celebrate(); if (!sound?.playing) { armed = true; playSound(); }
     $('birthday-letter').hidden = false; $('birthday-letter').scrollIntoView({ behavior: 'smooth', block: 'start' });
     clearInterval(typing);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('birthday-letter-text').textContent = letterText; return; }
-    const letters = Array.from(letterText); let position = 0; $('birthday-letter-text').textContent = '';
-    typing = setInterval(() => {
-      position = Math.min(letters.length, position + 3); $('birthday-letter-text').textContent = letters.slice(0, position).join('');
-      if (position === letters.length) clearInterval(typing);
-    }, 24);
+    typing = typeWords($('birthday-letter-text'), letterText, 170, () => { typing = null; });
   });
   $('skip-letter').addEventListener('click', () => { clearInterval(typing); $('birthday-letter-text').textContent = letterText; });
   $('open-gallery').addEventListener('click', () => { clearInterval(typing); $('birthday-letter-text').textContent = letterText; $('birthday-gallery').hidden = false; $('birthday-gallery').scrollIntoView({ behavior: 'smooth' }); });
@@ -131,10 +130,44 @@
     const wrap = $('birthday-featured-wrap'); const target = $('birthday-featured-media');
     stopVideos(target); target.replaceChildren();
     const item = media.find((memory) => memory.kind === 'image') || media[0];
-    wrap.hidden = !item;
-    if (!item) return;
+    if (!item) { wrap.hidden = true; return; }
+    if (!heroComplete) wrap.hidden = true;
     target.append(mediaFrame(item, { controls: item.kind === 'video' }));
     $('birthday-featured-caption').textContent = [item.label, item.caption].filter(Boolean).join(' · ') || 'A moment to keep ♡';
+  }
+  function typeWords(element, text, delay, done) {
+    element.textContent = ''; element.setAttribute('aria-label', text);
+    const parts = [...String(text).matchAll(/(\S+)(\s*)/gu)].map((match) => match[1] + match[2]);
+    if (!parts.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.textContent = text; done(); return null;
+    }
+    let position = 0;
+    const timer = setInterval(() => {
+      const token = document.createElement('span'); token.className = 'birthday-word';
+      token.textContent = parts[position++]; element.append(token);
+      if (position >= parts.length) { clearInterval(timer); done(); }
+    }, delay);
+    return timer;
+  }
+  function startHeroSequence() {
+    const sequence = ++heroSequence; heroComplete = false;
+    $('birthday-featured-wrap').hidden = true;
+    heroTyping = typeWords($('birthday-title'), heroHeading, 170, () => {
+      if (sequence !== heroSequence) return;
+      heroTyping = typeWords($('birthday-subtitle'), heroSubtitle, 85, () => {
+        if (sequence !== heroSequence) return;
+        if (!media.length) { heroComplete = true; return; }
+        heroTimer = setTimeout(showFeatured, 5000);
+      });
+    });
+  }
+  function showFeatured() {
+    if (heroTyping) clearInterval(heroTyping);
+    if (heroTimer) clearTimeout(heroTimer);
+    heroTyping = null; heroTimer = null; heroComplete = true; heroSequence++;
+    $('birthday-title').textContent = heroHeading; $('birthday-subtitle').textContent = heroSubtitle;
+    $('birthday-featured-wrap').hidden = !media.length;
+    requestAnimationFrame(() => $('birthday-featured-wrap').classList.add('is-visible'));
   }
   function stopVideos(container) {
     container.querySelectorAll('video').forEach((video) => { video.pause(); try { video.currentTime = 0; } catch {} video.removeAttribute('src'); video.load(); });
