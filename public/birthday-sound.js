@@ -1,5 +1,6 @@
-/* Default melody from the public-domain 1893 “Good Morning to All” score,
-   https://commons.wikimedia.org/wiki/File:GoodMorningToAll_1893_song.jpg
+/* Default melody transcribed from the 1915 public-domain score “Good Morning
+   and Happy Birthday” in The Golden Book of Favorite Songs:
+   https://commons.wikimedia.org/wiki/File:Golden_Book_Of_Favorite_Songs.pdf
    Synthesized locally; optional audio is supplied by the admin. */
 window.BirthdaySound = class BirthdaySound {
   constructor(source = { type: 'default' }, volume = .5) {
@@ -41,9 +42,11 @@ window.BirthdaySound = class BirthdaySound {
     this.playing = true;
     const phrase = () => {
       if (!this.playing) return;
-      const notes = [[62,1],[64,1],[62,1],[67,1],[66,2],[62,1],[64,1],[62,1],[69,1],[67,2],[62,1],
-        [74,1],[71,1],[67,1],[66,1],[64,1],[72,1],[71,1],[67,1],[69,1],[67,3]];
-      const beat = .43; let offset = .05; this.voices = [];
+      const notes = [[67,.5],[67,.5],[69,1],[67,1],[72,1],[71,2],
+        [67,.5],[67,.5],[69,1],[67,1],[74,1],[72,2],
+        [67,.5],[67,.5],[79,1],[76,1],[72,1],[71,1],[69,2],
+        [77,.5],[77,.5],[76,1],[72,1],[74,1],[72,2]];
+      const beat = .52; let offset = .05; this.voices = [];
       notes.forEach(([midi, length]) => {
         const start = this.context.currentTime + offset; const oscillator = this.context.createOscillator(); const gain = this.context.createGain();
         oscillator.type = 'sine'; oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);

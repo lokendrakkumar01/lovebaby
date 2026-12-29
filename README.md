@@ -35,7 +35,7 @@ Local setup: copy `.env.example` to `.env`, replace every placeholder with your 
 1. Sign in at `/Admin/login` and open **Birthday Surprise · 1 Jan 2027**.
 2. Set the heading, letter and closing note. The default unlock time is 1 January 2027 at 12:00 AM IST. Enable the surprise and save.
 3. Upload photos and videos, or import eligible shared memories. Edit captions and dates, reorder items, or replace and delete uploads. Imported memories remain subject to their original privacy settings.
-4. Choose the default synthesized birthday melody, an HTTPS audio file URL, or upload audio. Set the volume and save. The default melody is based on the public-domain 1893 [Good Morning to All score](https://commons.wikimedia.org/wiki/File:GoodMorningToAll_1893_song.jpg).
+4. Choose the default synthesized “Happy Birthday” melody, an HTTPS audio file URL, or upload audio. Set the volume and save. The default melody is transcribed from the 1915 public-domain [Golden Book of Favorite Songs](https://commons.wikimedia.org/wiki/File:Golden_Book_Of_Favorite_Songs.pdf).
 5. Enable admin preview and save to test the countdown and reveal using the preview links. Preview requires an admin session. Share the public `/birthday` URL when ready.
 
 The countdown uses the server clock and updates without a refresh. Browsers may require a tap to enable sound. The public page provides a sound button if autoplay is blocked. The optional passcode is checked on the server after unlock. Birthday uploads use the existing Cloudinary and MongoDB configuration.
