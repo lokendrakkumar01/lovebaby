@@ -27,6 +27,7 @@ h1,h2,p{overflow-wrap:anywhere}h1,h2{font-family:Georgia,serif;font-weight:400;l
 .birthday-gift-bow::after{left:53px;transform:scaleX(-1) rotate(25deg)}
 @keyframes gift-float{50%{transform:translateY(-6px) rotate(2deg)}}
 .birthday-love-emojis{margin:4px 0 12px;font-size:clamp(1.35rem,5vw,2.15rem);letter-spacing:.16em;animation:emoji-glow 2.8s ease-in-out infinite}
+.birthday-poster-date{display:inline-block;margin:4px auto 2px;padding:8px 15px;border:1px solid #ffc3dc4f;border-radius:999px;background:linear-gradient(135deg,#ff9cc022,#b34d8526);color:#ffd7e8;font-size:.68rem;font-weight:750;letter-spacing:.14em;line-height:1.4}
 .birthday-featured-wrap{width:min(440px,100%);margin:14px auto 22px;padding:10px;border:1px solid #ffb5d148;border-radius:24px;background:linear-gradient(145deg,#ffcfdf16,#aa4d8120);box-shadow:0 14px 44px #ec57902b}
 .birthday-featured-wrap .birthday-frame{aspect-ratio:4/5;max-height:min(58dvh,480px);border-radius:17px}
 .birthday-featured-caption{margin:10px 6px 2px;font-size:.88rem;color:#ffe2ee}

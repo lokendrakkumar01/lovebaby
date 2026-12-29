@@ -46,6 +46,10 @@
         const firstReveal = state !== 'celebration';
         showState('celebration');
         heroHeading = data.content.heading; heroSubtitle = data.content.subtitle;
+        const posterDate = data.unlockAt && Number.isFinite(Date.parse(data.unlockAt))
+          ? new Date(data.unlockAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
+          : 'MADE FOR YOU';
+        $('birthday-poster-date').textContent = `${posterDate} · A DAY FOR US ♡`;
         letterText = data.content.message; $('birthday-closing').textContent = data.content.closing;
         media = data.media || []; renderFeatured(); renderGallery();
         if (firstReveal) startHeroSequence();
