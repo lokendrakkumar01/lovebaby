@@ -46,7 +46,7 @@
         showState('celebration');
         $('birthday-title').textContent = data.content.heading; $('birthday-subtitle').textContent = data.content.subtitle;
         letterText = data.content.message; $('birthday-closing').textContent = data.content.closing;
-        media = data.media || []; renderGallery();
+        media = data.media || []; renderFeatured(); renderGallery();
         $('birthday-sound-control').hidden = false;
         if (firstReveal) celebrate();
         if (armed || wasCountdown || firstReveal) await playSound();
@@ -126,6 +126,15 @@
       video.src = item.url; frame.append(video);
     }
     return frame;
+  }
+  function renderFeatured() {
+    const wrap = $('birthday-featured-wrap'); const target = $('birthday-featured-media');
+    stopVideos(target); target.replaceChildren();
+    const item = media.find((memory) => memory.kind === 'image') || media[0];
+    wrap.hidden = !item;
+    if (!item) return;
+    target.append(mediaFrame(item, { controls: item.kind === 'video' }));
+    $('birthday-featured-caption').textContent = [item.label, item.caption].filter(Boolean).join(' · ') || 'A moment to keep ♡';
   }
   function stopVideos(container) {
     container.querySelectorAll('video').forEach((video) => { video.pause(); try { video.currentTime = 0; } catch {} video.removeAttribute('src'); video.load(); });
