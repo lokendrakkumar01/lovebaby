@@ -5,6 +5,8 @@
   let media = [], index = 0, mode = 'story', viewerFocus = null, typing = null, heroTyping = null, heroTimer = null;
   let heroHeading = '', heroSubtitle = '', heroComplete = false, heroSequence = 0;
   let letterText = '', letterPages = [], letterPageIndex = 0, letterTurnTimer = null, touchX = null;
+  let introTimer = null, autoTimer = null, autoTurn = true, turnBusy = false, pageWriting = false;
+  let rainTimer = null, rainCleanup = null, bannerTimer = null;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -79,13 +81,28 @@
   }
   function celebrate() {
     const layer = $('birthday-confetti'); layer.replaceChildren();
+    clearInterval(rainTimer); clearTimeout(rainCleanup); clearTimeout(bannerTimer);
+    const banner = document.createElement('div'); banner.className = 'birthday-rain-banner';
+    banner.textContent = '🎂 Happy Birthday, My Jaan ❤️'; layer.append(banner);
+    bannerTimer = setTimeout(() => banner.remove(), 4200);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    for (let i = 0; i < 55; i++) {
-      const piece = document.createElement('i'); piece.textContent = ['♡', '✦', '♥', '✧'][i % 4];
-      piece.style.setProperty('--x', `${Math.random() * 100}vw`); piece.style.setProperty('--delay', `${Math.random() * 2}s`);
-      piece.style.setProperty('--drift', `${Math.random() * 120 - 60}px`); layer.append(piece);
-    }
-    setTimeout(() => layer.replaceChildren(), 9000);
+    const emojis = ['🎂', '🎈', '💖', '🥳', '✨', '💗', '🎉', '🎁', '💕'];
+    const wave = () => {
+      if (document.hidden) return;
+      const count = matchMedia('(max-width: 767px)').matches ? 14 : 24;
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('i'); const words = i % 4 === 0;
+        piece.className = words ? 'birthday-rain-words' : 'birthday-rain-emoji';
+        piece.textContent = words ? 'Happy Birthday' : emojis[Math.floor(Math.random() * emojis.length)];
+        piece.style.setProperty('--x', `${Math.random() * (words ? 78 : 96)}vw`);
+        piece.style.setProperty('--delay', `${Math.random() * 1.2}s`);
+        piece.style.setProperty('--duration', `${3.8 + Math.random() * 2.5}s`);
+        piece.style.setProperty('--drift', `${Math.random() * 100 - 50}px`);
+        piece.addEventListener('animationend', () => piece.remove(), { once: true }); layer.append(piece);
+      }
+    };
+    wave(); rainTimer = setInterval(wave, 1800);
+    rainCleanup = setTimeout(() => { clearInterval(rainTimer); }, 18000);
   }
   $('enable-sound').addEventListener('click', async () => {
     if (!sound) return;
@@ -107,9 +124,22 @@
   $('open-gift').addEventListener('click', () => {
     showFeatured();
     celebrate(); if (!sound?.playing) { armed = true; playSound(); }
-    $('birthday-letter').hidden = false; $('birthday-letter').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    letterPages = paginateLetter(letterText); letterPageIndex = 0; showLetterPage(0, false);
+    openLetter();
   });
+  function scheduleLetter() {
+    clearTimeout(introTimer);
+    if (document.hidden || state !== 'celebration' || !$('birthday-letter').hidden) return;
+    introTimer = setTimeout(() => { if (!document.hidden && state === 'celebration') openLetter(); }, 8000);
+  }
+  function openLetter() {
+    clearTimeout(introTimer);
+    const letter = $('birthday-letter');
+    if (letter.hidden) {
+      letter.hidden = false; letterPages = paginateLetter(letterText); letterPageIndex = 0;
+      autoTurn = true; showLetterPage(0, false);
+    }
+    letter.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+  }
   function paginateLetter(text) {
     const paragraphs = String(text).split(/\n\s*\n/u).map((paragraph) => paragraph.trim()).filter(Boolean);
     const pages = [];
@@ -127,30 +157,77 @@
     return pages.length ? pages : ['A little note, written with love. ♡'];
   }
   function showLetterPage(position, animate = true) {
-    clearInterval(typing); clearTimeout(letterTurnTimer);
+    if (turnBusy) return;
+    clearInterval(typing); clearTimeout(letterTurnTimer); clearTimeout(autoTimer);
+    const previous = letterPageIndex;
     letterPageIndex = Math.max(0, Math.min(position, letterPages.length - 1));
     const page = $('birthday-book-page');
     const display = () => {
+      turnBusy = false;
       $('birthday-book-count').textContent = `${String(letterPageIndex + 1).padStart(2, '0')} / ${String(letterPages.length).padStart(2, '0')}`;
       $('birthday-previous-page').disabled = letterPageIndex === 0;
       $('birthday-next-page').textContent = letterPageIndex === letterPages.length - 1 ? 'See our memories →' : 'Turn the page →';
-      page.classList.remove('is-turning');
-      typing = typeWords($('birthday-letter-text'), letterPages[letterPageIndex], 145, () => { typing = null; });
+      page.classList.remove('is-turning', 'is-turning-back');
+      if (animate) {
+        page.classList.add('is-arriving');
+        const finishArrival = (event) => {
+          if (event.target !== page) return;
+          page.classList.remove('is-arriving'); page.removeEventListener('animationend', finishArrival);
+        };
+        page.addEventListener('animationend', finishArrival);
+      }
+      pageWriting = true; updateAutoTurn();
+      typing = typeWords($('birthday-letter-text'), letterPages[letterPageIndex], 145, () => {
+        typing = null; pageWriting = false; scheduleAutoTurn();
+      });
     };
     if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { display(); return; }
-    page.classList.add('is-turning');
-    letterTurnTimer = setTimeout(display, 280);
+    turnBusy = true;
+    page.classList.remove('is-arriving');
+    page.classList.add(letterPageIndex < previous ? 'is-turning-back' : 'is-turning');
+    letterTurnTimer = setTimeout(display, 480);
   }
+  function updateAutoTurn() {
+    const button = $('birthday-auto-turn');
+    const finished = letterPageIndex === letterPages.length - 1 && !pageWriting;
+    button.textContent = finished ? 'Replay automatic pages' : autoTurn ? 'Pause automatic pages' : 'Resume automatic pages';
+    button.setAttribute('aria-pressed', String(autoTurn && !finished));
+  }
+  function scheduleAutoTurn() {
+    clearTimeout(autoTimer); updateAutoTurn();
+    if (!autoTurn || document.hidden || $('birthday-letter').hidden || pageWriting || letterPageIndex >= letterPages.length - 1) return;
+    const words = (letterPages[letterPageIndex].match(/\S+/gu) || []).length;
+    autoTimer = setTimeout(() => {
+      const bounds = $('birthday-book-page').getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) {
+        autoTimer = setTimeout(scheduleAutoTurn, 1500); return;
+      }
+      showLetterPage(letterPageIndex + 1);
+    }, Math.max(5000, words * 300));
+  }
+  $('birthday-auto-turn').addEventListener('click', () => {
+    if (letterPageIndex === letterPages.length - 1 && !pageWriting) {
+      autoTurn = true; showLetterPage(0); return;
+    }
+    autoTurn = !autoTurn; clearTimeout(autoTimer);
+    if (autoTurn && !pageWriting) scheduleAutoTurn();
+    else updateAutoTurn();
+  });
   $('skip-letter').addEventListener('click', () => {
-    clearInterval(typing); $('birthday-letter-text').textContent = letterPages[letterPageIndex] || '';
+    if (turnBusy) return;
+    clearInterval(typing); typing = null; pageWriting = false;
+    $('birthday-letter-text').textContent = letterPages[letterPageIndex] || ''; scheduleAutoTurn();
   });
   $('birthday-previous-page').addEventListener('click', () => showLetterPage(letterPageIndex - 1));
   $('birthday-next-page').addEventListener('click', () => {
+    if (turnBusy) return;
     if (letterPageIndex < letterPages.length - 1) showLetterPage(letterPageIndex + 1);
     else openGallery();
   });
   function openGallery() {
-    clearInterval(typing); clearTimeout(letterTurnTimer);
+    clearInterval(typing); clearTimeout(letterTurnTimer); clearTimeout(autoTimer); clearTimeout(introTimer);
+    autoTurn = false; turnBusy = false; pageWriting = false;
+    $('birthday-book-page').classList.remove('is-turning', 'is-turning-back', 'is-arriving'); updateAutoTurn();
     $('birthday-letter-text').textContent = letterPages[letterPageIndex] || '';
     $('birthday-gallery').hidden = false; $('birthday-gallery').scrollIntoView({ behavior: 'smooth' });
   }
@@ -202,7 +279,7 @@
       if (sequence !== heroSequence) return;
       heroTyping = typeWords($('birthday-subtitle'), heroSubtitle, 85, () => {
         if (sequence !== heroSequence) return;
-        if (!media.length) { heroComplete = true; return; }
+        if (!media.length) { heroComplete = true; scheduleLetter(); return; }
         heroTimer = setTimeout(showFeatured, 5000);
       });
     });
@@ -214,6 +291,7 @@
     $('birthday-title').textContent = heroHeading; $('birthday-subtitle').textContent = heroSubtitle;
     $('birthday-featured-wrap').hidden = !media.length;
     requestAnimationFrame(() => $('birthday-featured-wrap').classList.add('is-visible'));
+    scheduleLetter();
   }
   function stopVideos(container) {
     container.querySelectorAll('video').forEach((video) => { video.pause(); try { video.currentTime = 0; } catch {} video.removeAttribute('src'); video.load(); });
@@ -268,6 +346,13 @@
   });
   setInterval(tick, 250);
   setInterval(() => { if (state === 'countdown' && performance.now() - lastSync > 60000) refresh(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'countdown') refresh(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { clearTimeout(introTimer); clearTimeout(autoTimer); return; }
+    if (state === 'countdown') refresh();
+    if (state === 'celebration') {
+      if ($('birthday-letter').hidden && heroComplete) scheduleLetter();
+      else if (!$('birthday-letter').hidden && !pageWriting) scheduleAutoTurn();
+    }
+  });
   refresh();
 })();

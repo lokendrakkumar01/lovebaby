@@ -50,3 +50,21 @@ h1,h2,p{overflow-wrap:anywhere}h1,h2{font-family:Georgia,serif;font-weight:400;l
 .birthday-book-controls .birthday-button{min-height:48px;padding:10px 12px}
 .birthday-book-controls .birthday-button:disabled{opacity:.48}
 @media(max-width:480px){.birthday-book{padding:11px;border-radius:18px}.birthday-book-page{min-height:250px;padding:26px 20px}.birthday-book-heading{font-size:.62rem;letter-spacing:.1em}.birthday-book-controls{gap:8px}.birthday-book-controls .birthday-button{padding:9px 7px;font-size:.82rem}}
+.birthday-confetti .birthday-rain-words,.birthday-confetti .birthday-rain-emoji{position:absolute;top:-60px;left:var(--x);font-style:normal;animation:birthday-rain var(--duration) var(--delay) linear both;will-change:transform}
+.birthday-confetti .birthday-rain-words{font:italic 700 clamp(.85rem,2.6vw,1.5rem) Georgia,serif;white-space:nowrap;color:#ffd4e5;text-shadow:0 0 12px #e66b9c,0 2px 5px #201021}
+.birthday-confetti .birthday-rain-emoji{font-size:clamp(19px,4vw,32px)}
+.birthday-rain-banner{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;width:max-content;max-width:calc(100% - 24px);padding:12px 20px;border:1px solid #ffc8dc9c;border-radius:999px;background:#341a32ed;color:#ffe1ed;text-align:center;font:italic 700 clamp(1rem,3.5vw,1.5rem) Georgia,serif;box-shadow:0 8px 35px #e34c8855;animation:rain-banner 4.2s ease both}
+@keyframes birthday-rain{0%{transform:translate(0,-10px) rotate(-12deg);opacity:0}8%{opacity:.95}85%{opacity:.85}100%{transform:translate(var(--drift),calc(100dvh + 100px)) rotate(24deg);opacity:0}}
+@keyframes rain-banner{0%,100%{opacity:0;transform:translate(-50%,-12px)}12%,82%{opacity:1;transform:translate(-50%,0)}}
+#birthday-celebration{display:grid;gap:clamp(18px,3vw,32px)}
+.birthday-hero{background:radial-gradient(ellipse at 50% 12%,#c05b8b35,transparent 48%),linear-gradient(145deg,#382139ed,#201628ed);border-color:#ffc4dc45}
+.birthday-featured-wrap{border-color:#ffc5dc6b;box-shadow:0 16px 50px #ec57903b,inset 0 1px #ffffff22}
+.birthday-book{background:linear-gradient(150deg,#4d2940aa,#241728ee);border-color:#ffc3dc43}
+.birthday-book-page{box-shadow:3px 5px 0 #e4bdc0,6px 9px 0 #b98695,8px 14px 24px #08040c50;transition:transform .48s ease-in,opacity .48s ease-in}
+.birthday-book-page.is-turning{transform:rotateY(-78deg);opacity:.25}
+.birthday-book-page.is-turning-back{transform-origin:right center;transform:rotateY(78deg);opacity:.25}
+.birthday-book-page.is-arriving{animation:page-arrive .48s ease-out both}
+@keyframes page-arrive{from{transform:rotateY(22deg);opacity:.55}to{transform:rotateY(0);opacity:1}}
+.birthday-auto-turn{display:block;min-height:44px;margin:8px auto 0;padding:8px 15px;border:0;border-radius:999px;background:transparent;color:#f5c6da;font-size:.83rem;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:767px){.birthday-rain-banner{padding:10px 15px}.birthday-book-page{transform-origin:left center}.birthday-letter{scroll-margin-top:max(12px,env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){.birthday-book-page.is-arriving{animation-duration:.01ms!important}.birthday-rain-banner{animation:none;transform:translateX(-50%);opacity:1}.birthday-book-page{transition:none}}
