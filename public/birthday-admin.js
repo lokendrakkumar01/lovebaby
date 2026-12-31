@@ -65,6 +65,25 @@
     const form = new FormData(); form.append('file', file);
     return uploadWithProgress(endpoint, form, progress);
   }
+  for (const [name, kind, field, select] of [
+    ['video', 'video', 'introVideoId', 'intro-video'],
+    ['poster', 'image', 'introPosterId', 'intro-poster']
+  ]) {
+    const input = $(`opening-${name}-file`), button = $(`opening-${name}-upload`);
+    button.addEventListener('click', async () => {
+      const file = input.files[0], target = $('opening-status');
+      if (!file) { status('Choose a file first.', target); return; }
+      button.disabled = true;
+      try {
+        const result = await uploadFile(file, '/api/admin/birthday/media', (p) => status(`Uploading · ${p}`, target));
+        await request('/api/admin/birthday/opening', json('PATCH', { kind, id: result.item.id }));
+        config[field] = result.item.id; config.introEnabled = true; $('intro-enabled').checked = true;
+        await refreshMedia(); $(select).value = result.item.id; input.value = '';
+        status(`${name === 'video' ? 'Film' : 'Poster'} uploaded and set. Open admin preview to see it.`, target);
+      } catch (error) { status(error.message, target); }
+      finally { button.disabled = false; }
+    });
+  }
   function renderMedia() {
     const target = $('media-list'); target.replaceChildren();
     const photos = media.filter((item) => item.kind !== 'audio');

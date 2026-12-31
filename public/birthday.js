@@ -8,6 +8,7 @@
   let introTimer = null, autoTimer = null, autoTurn = true, turnBusy = false, pageWriting = false;
   let rainTimer = null, rainCleanup = null, bannerTimer = null;
   let openingTimer = null, openingStage = '', filmPausedByUser = false, storyStarted = false;
+  let illustratedOpening = false, illustrationRemaining = 8000, illustrationStarted = 0;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -82,22 +83,44 @@
     storyStarted = false;
     $('birthday-opening').hidden = false; $('birthday-story-content').hidden = true;
     $('opening-poster').src = sources.posterUrl; $('poster-large').src = sources.posterUrl;
+    illustratedOpening = !sources.videoUrl;
+    illustrationRemaining = 8000;
     const video = $('opening-video');
-    video.defaultMuted = true; video.muted = true; video.volume = 0; video.src = sources.videoUrl;
+    video.defaultMuted = true; video.muted = true; video.volume = 0;
+    if (sources.videoUrl) video.src = sources.videoUrl;
     playOpeningFilm();
+  }
+  function runIllustration() {
+    const scene = $('opening-illustration');
+    scene.style.animationPlayState = 'running';
+    illustrationStarted = performance.now();
+    clearTimeout(openingTimer);
+    if (!document.hidden) openingTimer = setTimeout(showOpeningPoster, illustrationRemaining);
+  }
+  function pauseIllustration() {
+    clearTimeout(openingTimer);
+    illustrationRemaining = Math.max(0, illustrationRemaining - (performance.now() - illustrationStarted));
+    $('opening-illustration').style.animationPlayState = 'paused';
   }
   function playOpeningFilm() {
     clearTimeout(openingTimer); openingStage = 'film'; filmPausedByUser = false;
     const video = $('opening-video');
     $('opening-step').textContent = '01 / 02 · Birthday film';
-    video.hidden = false; $('opening-poster').hidden = true; $('opening-view').hidden = true;
+    video.hidden = illustratedOpening; $('opening-illustration').hidden = !illustratedOpening;
+    $('opening-poster').hidden = true; $('opening-view').hidden = true;
     $('opening-play').textContent = 'Pause film';
+    if (illustratedOpening) {
+      const scene = $('opening-illustration');
+      scene.classList.remove('is-playing'); void scene.offsetWidth; scene.classList.add('is-playing');
+      illustrationRemaining = 8000; runIllustration(); return;
+    }
     if (video.ended) video.currentTime = 0;
     if (!document.hidden) video.play().catch(() => { if (openingStage === 'film') showOpeningPoster(); });
   }
   function showOpeningPoster() {
     if (openingStage !== 'film') return;
     openingStage = 'poster'; $('opening-video').pause(); $('opening-video').hidden = true;
+    $('opening-illustration').hidden = true;
     $('opening-poster').hidden = false; $('opening-view').hidden = false;
     $('opening-step').textContent = '02 / 02 · Birthday poster'; $('opening-play').textContent = 'Replay film';
     scheduleOpeningContinue();
@@ -110,12 +133,28 @@
   }
   $('opening-video').addEventListener('ended', showOpeningPoster);
   $('opening-video').addEventListener('error', showOpeningPoster);
+  $('opening-poster').addEventListener('error', () => {
+    const poster = $('opening-poster');
+    if (!poster.src.includes('/birthday-illustration.svg')) {
+      poster.src = '/birthday-illustration.svg?v=2';
+      $('poster-large').src = poster.src;
+    }
+  });
   $('opening-play').addEventListener('click', () => {
     const video = $('opening-video');
     if (openingStage === 'poster') {
+      if (illustratedOpening) { playOpeningFilm(); return; }
       if (video.error) video.load();
       else if (video.readyState) video.currentTime = 0;
       playOpeningFilm(); return;
+    }
+    if (illustratedOpening && openingStage === 'film') {
+      if (filmPausedByUser) {
+        filmPausedByUser = false; runIllustration(); $('opening-play').textContent = 'Pause film';
+      } else {
+        filmPausedByUser = true; pauseIllustration(); $('opening-play').textContent = 'Play film';
+      }
+      return;
     }
     if (video.paused) { filmPausedByUser = false; video.play().then(() => { $('opening-play').textContent = 'Pause film'; }).catch(showOpeningPoster); }
     else { filmPausedByUser = true; video.pause(); $('opening-play').textContent = 'Play film'; }
@@ -414,12 +453,18 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearTimeout(introTimer); clearTimeout(autoTimer); clearTimeout(openingTimer);
-      if (openingStage === 'film') $('opening-video').pause();
+      if (openingStage === 'film') {
+        if (illustratedOpening && !filmPausedByUser) pauseIllustration();
+        else $('opening-video').pause();
+      }
       return;
     }
     if (state === 'countdown') refresh();
     if (state === 'celebration') {
-      if (openingStage === 'film' && !filmPausedByUser) $('opening-video').play().catch(showOpeningPoster);
+      if (openingStage === 'film' && !filmPausedByUser) {
+        if (illustratedOpening) runIllustration();
+        else $('opening-video').play().catch(showOpeningPoster);
+      }
       if (openingStage === 'poster') scheduleOpeningContinue();
       if ($('birthday-letter').hidden && heroComplete) scheduleLetter();
       else if (!$('birthday-letter').hidden && !pageWriting) scheduleAutoTurn();

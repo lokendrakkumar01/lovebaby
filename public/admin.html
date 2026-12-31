@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/admin.css?v=instant-upload-4">
   <script src="/admin.js?v=instant-upload-4" defer></script>
   <script src="/birthday-sound.js" defer></script>
-  <script src="/birthday-admin.js?v=opening-1" defer></script>
+  <script src="/birthday-admin.js?v=opening-2" defer></script>
   <link rel="stylesheet" href="/birthday-admin.css">
 </head>
 <body>
@@ -81,6 +81,11 @@
             <label class="birthday-check"><input id="birthday-intro-enabled" type="checkbox"> Show opening birthday film and poster first</label>
             <label>Opening film<select id="birthday-intro-video"></select><small>Upload the silent film below, then select it here.</small></label>
             <label>Opening poster<select id="birthday-intro-poster"></select><small>Upload the birthday poster below, then select it here.</small></label>
+            <label>Upload opening film<input id="birthday-opening-video-file" type="file" accept="video/mp4,video/quicktime,video/webm"></label>
+            <button id="birthday-opening-video-upload" class="quiet" type="button">Upload and set film</button>
+            <label>Upload opening poster<input id="birthday-opening-poster-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <button id="birthday-opening-poster-upload" class="quiet" type="button">Upload and set poster</button>
+            <p id="birthday-opening-status" role="status">An illustrated opening is shown until your files are set.</p>
             <label>Unlock date and time (IST)<input id="birthday-date" type="datetime-local" step="1" required></label>
             <label class="birthday-check"><input id="birthday-lock" type="checkbox"> Require a secret passcode after unlock</label>
             <label>New passcode <small id="birthday-pass-status">Leave blank to keep the current passcode</small><input id="birthday-passcode" type="password" minlength="4" maxlength="72" autocomplete="new-password"></label>

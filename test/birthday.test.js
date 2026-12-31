@@ -103,3 +103,17 @@ test('opening film and poster follow the birthday unlock and preview rules', asy
   assert.equal(poster.status, 206);
   assert.match(poster.headers.get('content-type'), /image\/webp/);
 });
+
+test('illustrated opening is available on reveal and opening selections require admin', async (t) => {
+  const { url, id } = await fixture(t, { enabled: true, unlockAt: '2000-01-01T00:00:00Z' });
+  const publicState = await (await fetch(`${url}/api/birthday`)).json();
+  assert.equal(publicState.content.intro.videoUrl, null);
+  assert.match(publicState.content.intro.posterUrl, /birthday-illustration/);
+  const set = (cookie, body) => fetch(`${url}/api/admin/birthday/opening`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body)
+  });
+  assert.equal((await set('', { kind: 'image', id: String(id) })).status, 401);
+  assert.equal((await set('admin=yes', { kind: 'audio', id: String(id) })).status, 400);
+  assert.equal((await set('admin=yes', { kind: 'image', id: String(id) })).status, 200);
+  assert.match((await (await fetch(`${url}/api/birthday`)).json()).content.intro.posterUrl, /intro\/poster/);
+});

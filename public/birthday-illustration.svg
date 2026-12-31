@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 660" role="img" aria-labelledby="title">
+  <title id="title">Happy Birthday, My Jaan — roses, candles and a birthday letter</title>
+  <defs>
+    <radialGradient id="room"><stop stop-color="#78415b"/><stop offset=".65" stop-color="#341d38"/><stop offset="1" stop-color="#170f24"/></radialGradient>
+    <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="#fff0d7"/><stop offset="1" stop-color="#e7b99e"/></linearGradient>
+    <linearGradient id="cake" x2="0" y2="1"><stop stop-color="#a65c4f"/><stop offset=".4" stop-color="#65303b"/><stop offset="1" stop-color="#321b31"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffd38b" stop-opacity=".8"/><stop offset="1" stop-color="#ff9e64" stop-opacity="0"/></radialGradient>
+    <g id="rose"><circle r="25" fill="#651d3b"/><path d="M-22 3Q-25-20 0-23Q22-18 22 3Q12 24-6 19Q-21 15-22 3Z" fill="#b7355a"/><path d="M-15 0Q-14-17 2-15Q18-10 14 5Q8 17-5 12Q-16 8-15 0Z" fill="#e35776"/><path d="M-8 0Q-5-10 5-8Q14 0 5 7Q-6 11-8 0Z" fill="#922743"/><path d="M-5 0Q2-7 8 0" fill="none" stroke="#ff9a9f" stroke-width="2"/></g>
+    <g id="heart"><path d="M0 8C-24-6-12-22 0-11C12-22 24-6 0 8Z" fill="#ff779f"/></g>
+    <g id="candle"><ellipse cy="-15" rx="33" ry="38" fill="url(#glow)"/><path d="M0-27Q-13-13 0-7Q12-14 0-27" fill="#ffd285"/><rect x="-6" y="-7" width="12" height="48" rx="3" fill="#ffe0c1"/><path d="M-5 3L5 10M-5 15L5 22M-5 27L5 34" stroke="#e75d86" stroke-width="4"/></g>
+  </defs>
+  <rect width="900" height="660" fill="url(#room)"/>
+  <g fill="#ffd5aa" opacity=".7">
+    <circle cx="55" cy="70" r="3"/><circle cx="127" cy="35" r="2"/><circle cx="240" cy="68" r="3"/><circle cx="373" cy="35" r="2"/><circle cx="482" cy="75" r="3"/><circle cx="708" cy="30" r="3"/><circle cx="855" cy="82" r="3"/><circle cx="67" cy="302" r="2"/><circle cx="438" cy="179" r="2"/><circle cx="821" cy="310" r="3"/>
+  </g>
+  <path d="M0 520Q340 475 900 510V660H0Z" fill="#42283c"/>
+  <path d="M0 551Q440 503 900 540" fill="none" stroke="#b56979" opacity=".55"/>
+  <g text-anchor="middle" fill="#ffd4df" font-family="Georgia,serif" font-style="italic">
+    <text x="248" y="139" font-size="57" stroke="#fc6590" stroke-width="1">Happy</text>
+    <text x="248" y="207" font-size="66" stroke="#fc6590" stroke-width="1">Birthday</text>
+    <text x="248" y="256" font-size="33" fill="#ff9cbb">My Jaan ♡</text>
+  </g>
+  <g transform="translate(120 382)">
+    <circle cx="-40" cy="-41" r="23" fill="#c98b6a"/><circle cx="40" cy="-41" r="23" fill="#c98b6a"/>
+    <ellipse cy="43" rx="48" ry="54" fill="#dba37d"/><ellipse cy="-9" rx="52" ry="46" fill="#e4ad88"/>
+    <ellipse cy="8" rx="22" ry="16" fill="#f4c5a0"/><circle cx="-20" cy="-13" r="5" fill="#322034"/><circle cx="20" cy="-13" r="5" fill="#322034"/>
+    <ellipse cy="3" rx="7" ry="5" fill="#583044"/><use href="#heart" transform="translate(0 48) scale(1.15)"/>
+  </g>
+  <g transform="translate(479 77) rotate(3)">
+    <rect x="7" y="9" width="294" height="407" rx="12" fill="#130d20" opacity=".5"/>
+    <rect width="294" height="407" rx="12" fill="url(#paper)"/>
+    <rect x="14" y="14" width="266" height="379" rx="8" fill="none" stroke="#ac6570" opacity=".55"/>
+    <g fill="#683443" font-family="Georgia,serif">
+      <text x="30" y="58" font-size="26" font-style="italic">My dearest,</text>
+      <text x="30" y="104" font-size="18"><tspan x="30">You make ordinary days</tspan><tspan x="30" dy="27">feel extraordinary.</tspan><tspan x="30" dy="37">Here’s to every laugh,</tspan><tspan x="30" dy="27">every dream, and every</tspan><tspan x="30" dy="27">beautiful day together.</tspan></text>
+      <text x="30" y="289" font-size="20" font-style="italic"><tspan x="30">Happy Birthday,</tspan><tspan x="30" dy="29">My Jaan ♡</tspan></text>
+      <text x="30" y="365" font-size="16" font-style="italic">With all my love, always</text>
+    </g>
+  </g>
+  <g transform="translate(790 400)">
+    <path d="M0 80L-43-33M0 80L14-59M0 80L55-23" stroke="#72906a" stroke-width="7"/>
+    <path d="M-8 41Q-61 13-53 43Q-27 59-8 41M10 33Q55 1 57 24Q43 45 10 33" fill="#638064"/>
+    <use href="#rose" transform="translate(-40 -29) scale(.95)"/><use href="#rose" transform="translate(12 -55) scale(1.12)"/><use href="#rose" transform="translate(53 -22) scale(.9)"/>
+    <path d="M-49 27L0 101L53 26L0 69Z" fill="#ab3458" stroke="#e26a8c" stroke-width="2"/>
+  </g>
+  <g transform="translate(340 498)">
+    <ellipse cy="95" rx="162" ry="30" fill="#b87783"/>
+    <path d="M-140 0V74Q0 123 140 74V0Z" fill="url(#cake)"/>
+    <ellipse rx="140" ry="38" fill="#bd7769"/><ellipse cy="-4" rx="132" ry="30" fill="#60313b"/>
+    <path d="M-125 14Q-95 31-75 24Q-60 51-42 27Q-10 40 12 29Q26 46 40 25Q76 34 92 18Q112 30 132 9" fill="none" stroke="#e7a58a" stroke-width="6" stroke-linecap="round"/>
+    <use href="#candle" transform="translate(-74 -27)"/><use href="#candle" transform="translate(-25 -37)"/><use href="#candle" transform="translate(25 -37)"/><use href="#candle" transform="translate(74 -27)"/>
+    <use href="#heart" transform="translate(-100 53) scale(.55)"/><use href="#heart" transform="translate(100 53) scale(.55)"/>
+  </g>
+  <use href="#heart" transform="translate(410 110) scale(.8)"/><use href="#heart" transform="translate(45 218) scale(.5)"/>
+</svg>
