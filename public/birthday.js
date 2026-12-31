@@ -232,20 +232,23 @@
     const gift = document.querySelector('.birthday-gift');
     gift.classList.remove('is-opening'); void gift.offsetWidth; gift.classList.add('is-opening');
     const banner = document.createElement('div'); banner.className = 'birthday-rain-banner';
-    banner.textContent = '🎂 Happy Birthday, My Jaan ❤️'; layer.append(banner);
+    const photos = media.filter((item) => item.kind === 'image');
+    banner.textContent = `🎂 Happy Birthday, My Jaan ❤️ · ${photos.length} little memories`; layer.append(banner);
     bannerTimer = setTimeout(() => banner.remove(), 4200);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const emojis = ['🎂', '🎈', '💖', '🥳', '✨', '💗', '🎉', '🎁', '💕'];
-    const photos = media.filter((item) => item.kind === 'image');
     let photoIndex = 0, waveNumber = 0;
+    const mobile = matchMedia('(max-width: 767px)').matches;
+    const perWave = mobile ? 3 : 4;
+    const waveEveryMs = 1250;
+    const photoWaveCount = Math.ceil(photos.length / perWave);
+    const rainForMs = Math.max(15000, photoWaveCount * waveEveryMs + 6000);
     const wave = () => {
       if (document.hidden) return;
-      const mobile = matchMedia('(max-width: 767px)').matches;
       const count = mobile ? 7 : 11;
       waveNumber++;
       for (let i = 0; i < count; i++) {
-        const photoBurst = waveNumber === 1 || waveNumber % 2 === 0;
-        const showPhoto = photos.length && photoBurst && i >= count - 2;
+        const showPhoto = photoIndex < photos.length && i >= count - perWave;
         const piece = document.createElement(showPhoto ? 'img' : 'i');
         if (showPhoto) {
           const photo = photos[photoIndex++ % photos.length];
@@ -254,7 +257,7 @@
           piece.style.setProperty('--x', '50vw');
           piece.style.setProperty('--start-y', '38dvh');
           piece.style.setProperty('--delay', '0s');
-          piece.style.setProperty('--duration', `${5 + Math.random() * 1.5}s`);
+          piece.style.setProperty('--duration', `${4.8 + Math.random() * 1.4}s`);
           piece.style.setProperty('--drift', `${(Math.random() - .5) * (mobile ? 72 : 86)}vw`);
           piece.addEventListener('error', () => piece.remove(), { once: true });
           piece.addEventListener('animationend', () => piece.remove(), { once: true });
@@ -271,8 +274,8 @@
         piece.addEventListener('animationend', () => piece.remove(), { once: true }); layer.append(piece);
       }
     };
-    wave(); rainTimer = setInterval(wave, 1800);
-    rainCleanup = setTimeout(() => { clearInterval(rainTimer); }, 15000);
+    wave(); rainTimer = setInterval(wave, waveEveryMs);
+    rainCleanup = setTimeout(() => { clearInterval(rainTimer); }, rainForMs);
   }
   $('enable-sound').addEventListener('click', async () => {
     if (!sound) return;
