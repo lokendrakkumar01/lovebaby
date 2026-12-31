@@ -144,3 +144,6 @@ h1,h2,p{overflow-wrap:anywhere}h1,h2{font-family:Georgia,serif;font-weight:400;l
 @keyframes gift-bow-right{to{transform:translate(15px,-22px) scaleX(-1) rotate(55deg)}}
 @media(max-width:767px){.birthday-confetti .birthday-rain-photo{width:clamp(50px,14vw,70px);height:clamp(68px,18vw,94px);border-radius:10px;padding:2px}.birthday-hero h1{font-size:clamp(2rem,10vw,3rem);text-wrap:balance}}
 @media(prefers-reduced-motion:reduce){.birthday-gift.is-opening{animation:none}.birthday-gift.is-opening .birthday-gift-box::before,.birthday-gift.is-opening .birthday-gift-bow::before,.birthday-gift.is-opening .birthday-gift-bow::after{animation:none}}
+.birthday-opening-music #opening-sound{min-width:108px;box-shadow:0 4px 18px #e6539550}
+.birthday-opening-music.is-playing #opening-sound{background:linear-gradient(135deg,#f579a9,#a34b8c);color:#fff}
+@media(max-width:480px){.birthday-opening-music #opening-sound{min-width:100px}}

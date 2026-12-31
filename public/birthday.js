@@ -12,6 +12,7 @@
   let currentIntro = null, introRevision = null, refreshInProgress = false;
   let lastReadySnapshot = null;
   let soundKey = '', soundPending = null, soundMutedByUser = false;
+  let soundGesturePrepared = false;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -48,7 +49,7 @@
     const playing = label === 'Mute sound';
     $('opening-sound').textContent = playing ? 'Mute song' : 'Play song';
     $('opening-sound').setAttribute('aria-pressed', String(playing));
-    $('opening-music-status').textContent = playing ? 'Playing with your birthday film' : 'Tap Play song if sound is blocked';
+    $('opening-music-status').textContent = playing ? 'Playing with your birthday film' : 'Tap anywhere once if sound is blocked';
     document.querySelector('.birthday-opening-music').classList.toggle('is-playing', playing);
   }
   function now() { return serverBase + performance.now() - clockBase; }
@@ -280,11 +281,26 @@
   $('enable-sound').addEventListener('click', async () => {
     if (!sound) return;
     try {
-      await sound.arm(); armed = true;
+      await sound.arm(); armed = true; soundGesturePrepared = true;
       $('sound-hint').textContent = sound.audio ? 'Your birthday song is ready. It will fade in with the film.' : 'Birthday music is ready for the celebration.';
       $('enable-sound').textContent = 'Sound enabled ♡';
     } catch { $('sound-hint').textContent = 'Tap Play song on the surprise if the browser blocks sound.'; }
   });
+  document.addEventListener('pointerdown', (event) => {
+    if (soundGesturePrepared || !sound || sound.playing || soundMutedByUser || !['countdown', 'celebration'].includes(state)) return;
+    if (event.target.closest('button,a,input,select,textarea,[role="button"]')) return;
+    soundGesturePrepared = true;
+    if (state === 'countdown') {
+      sound.arm().then(() => {
+        armed = true;
+        $('sound-hint').textContent = 'Song ready. It will fade in automatically at midnight.';
+        $('enable-sound').textContent = 'Sound enabled ♡';
+      }).catch(() => { soundGesturePrepared = false; });
+    } else {
+      armed = true;
+      playSound();
+    }
+  }, { capture: true, passive: true });
   async function toggleSound() {
     if (sound?.playing) { soundMutedByUser = true; sound.pause(); setSoundLabel('Play sound'); }
     else { soundMutedByUser = false; armed = true; await playSound(); }
