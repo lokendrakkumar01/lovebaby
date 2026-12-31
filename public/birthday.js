@@ -7,6 +7,7 @@
   let letterText = '', letterPages = [], letterPageIndex = 0, letterTurnTimer = null, touchX = null;
   let introTimer = null, autoTimer = null, autoTurn = true, turnBusy = false, pageWriting = false;
   let rainTimer = null, rainCleanup = null, bannerTimer = null;
+  let openingTimer = null, openingStage = '', filmPausedByUser = false, storyStarted = false;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -55,9 +56,11 @@
         $('birthday-poster-date').textContent = `${posterDate} · A DAY FOR US ♡`;
         letterText = data.content.message; $('birthday-closing').textContent = data.content.closing;
         media = data.media || []; renderFeatured(); renderGallery();
-        if (firstReveal) startHeroSequence();
+        if (firstReveal) {
+          if (data.content.intro) startOpening(data.content.intro);
+          else beginStory();
+        }
         $('birthday-sound-control').hidden = false;
-        if (firstReveal) celebrate();
         if (armed || wasCountdown || firstReveal) await playSound();
       } else if (data.state === 'locked') {
         const wasCountdown = state === 'countdown'; showState('locked'); $('birthday-sound-control').hidden = false;
@@ -67,6 +70,68 @@
       $('birthday-loading').hidden = true; $('birthday-error').hidden = false; $('birthday-error').textContent = error.message;
     } finally { refreshing = false; }
   }
+  function beginStory() {
+    if (storyStarted) return;
+    storyStarted = true; openingStage = ''; clearTimeout(openingTimer);
+    const video = $('opening-video'); video.pause(); video.removeAttribute('src'); video.load();
+    $('birthday-opening').hidden = true; $('birthday-story-content').hidden = false;
+    celebrate();
+    startHeroSequence();
+  }
+  function startOpening(sources) {
+    storyStarted = false;
+    $('birthday-opening').hidden = false; $('birthday-story-content').hidden = true;
+    $('opening-poster').src = sources.posterUrl; $('poster-large').src = sources.posterUrl;
+    const video = $('opening-video');
+    video.defaultMuted = true; video.muted = true; video.volume = 0; video.src = sources.videoUrl;
+    playOpeningFilm();
+  }
+  function playOpeningFilm() {
+    clearTimeout(openingTimer); openingStage = 'film'; filmPausedByUser = false;
+    const video = $('opening-video');
+    $('opening-step').textContent = '01 / 02 · Birthday film';
+    video.hidden = false; $('opening-poster').hidden = true; $('opening-view').hidden = true;
+    $('opening-play').textContent = 'Pause film';
+    if (video.ended) video.currentTime = 0;
+    if (!document.hidden) video.play().catch(() => { if (openingStage === 'film') showOpeningPoster(); });
+  }
+  function showOpeningPoster() {
+    if (openingStage !== 'film') return;
+    openingStage = 'poster'; $('opening-video').pause(); $('opening-video').hidden = true;
+    $('opening-poster').hidden = false; $('opening-view').hidden = false;
+    $('opening-step').textContent = '02 / 02 · Birthday poster'; $('opening-play').textContent = 'Replay film';
+    scheduleOpeningContinue();
+  }
+  function scheduleOpeningContinue() {
+    clearTimeout(openingTimer);
+    if (openingStage === 'poster' && !document.hidden && !$('opening-poster-dialog').open) {
+      openingTimer = setTimeout(beginStory, 10000);
+    }
+  }
+  $('opening-video').addEventListener('ended', showOpeningPoster);
+  $('opening-video').addEventListener('error', showOpeningPoster);
+  $('opening-play').addEventListener('click', () => {
+    const video = $('opening-video');
+    if (openingStage === 'poster') {
+      if (video.error) video.load();
+      else if (video.readyState) video.currentTime = 0;
+      playOpeningFilm(); return;
+    }
+    if (video.paused) { filmPausedByUser = false; video.play().then(() => { $('opening-play').textContent = 'Pause film'; }).catch(showOpeningPoster); }
+    else { filmPausedByUser = true; video.pause(); $('opening-play').textContent = 'Play film'; }
+  });
+  $('opening-continue').addEventListener('click', beginStory);
+  $('opening-view').addEventListener('click', () => {
+    clearTimeout(openingTimer); $('opening-poster-dialog').showModal();
+  });
+  $('poster-close').addEventListener('click', () => $('opening-poster-dialog').close());
+  $('opening-poster-dialog').addEventListener('close', () => {
+    $('poster-viewport').classList.remove('is-zoomed'); $('poster-zoom').textContent = 'Zoom in'; scheduleOpeningContinue();
+  });
+  $('poster-zoom').addEventListener('click', () => {
+    const zoomed = $('poster-viewport').classList.toggle('is-zoomed');
+    $('poster-zoom').textContent = zoomed ? 'Zoom out' : 'Zoom in';
+  });
   function tick() {
     if (state !== 'countdown') return;
     const remaining = Math.max(0, Math.ceil((target - now()) / 1000));
@@ -347,9 +412,15 @@
   setInterval(tick, 250);
   setInterval(() => { if (state === 'countdown' && performance.now() - lastSync > 60000) refresh(); }, 15000);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { clearTimeout(introTimer); clearTimeout(autoTimer); return; }
+    if (document.hidden) {
+      clearTimeout(introTimer); clearTimeout(autoTimer); clearTimeout(openingTimer);
+      if (openingStage === 'film') $('opening-video').pause();
+      return;
+    }
     if (state === 'countdown') refresh();
     if (state === 'celebration') {
+      if (openingStage === 'film' && !filmPausedByUser) $('opening-video').play().catch(showOpeningPoster);
+      if (openingStage === 'poster') scheduleOpeningContinue();
       if ($('birthday-letter').hidden && heroComplete) scheduleLetter();
       else if (!$('birthday-letter').hidden && !pageWriting) scheduleAutoTurn();
     }

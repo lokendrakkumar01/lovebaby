@@ -21,18 +21,31 @@
   async function load() {
     const data = await request('/api/admin/birthday');
     config = data.config; media = data.media; loaded = true;
-    $('enabled').checked = config.enabled; $('preview').checked = config.forcePreview;
+    $('enabled').checked = config.enabled; $('preview').checked = config.forcePreview; $('intro-enabled').checked = config.introEnabled !== false;
     $('lock').checked = config.passcodeEnabled; $('date').value = istInput(config.unlockAt);
     for (const field of ['heading', 'subtitle', 'message', 'closing']) $(field).value = config[field] || '';
     $('passcode').value = ''; $('pass-status').textContent = config.passcodeSet ? 'A passcode is set. Leave blank to keep it.' : 'No passcode set yet.';
     $('tune-type').value = config.tune?.type || 'default'; $('tune-url').value = config.tune?.url || '';
     $('volume').value = config.volume ?? .5;
     uploadedAudio = config.tune?.type === 'upload' ? { id: config.tune.id, url: `/api/admin/birthday/media/${config.tune.id}` } : null;
-    updateTuneFields(); renderMedia();
+    updateTuneFields(); fillIntroChoices(true); renderMedia();
   }
   async function refreshMedia() {
     const data = await request('/api/admin/birthday');
-    media = data.media; renderMedia();
+    media = data.media; fillIntroChoices(); renderMedia();
+  }
+  function fillIntroChoices(reset = false) {
+    for (const [id, field, kind, fallback] of [
+      ['intro-video', 'introVideoId', 'video', 'Choose an uploaded film'],
+      ['intro-poster', 'introPosterId', 'image', 'Choose an uploaded poster']
+    ]) {
+      const select = $(id); const selected = reset ? config?.[field] || '' : select.value;
+      select.replaceChildren(new Option(fallback, ''));
+      media.filter((item) => item.kind === kind).forEach((item, index) => {
+        select.add(new Option(item.caption || item.label || `${kind} ${index + 1}`, item.id));
+      });
+      select.value = selected;
+    }
   }
   function element(tag, text, className = '') {
     const node = document.createElement(tag); node.textContent = text; node.className = className; return node;
@@ -118,7 +131,8 @@
     event.preventDefault();
     const type = $('tune-type').value;
     const tune = type === 'url' ? { type, url: $('tune-url').value.trim() } : type === 'upload' ? { type, id: uploadedAudio?.id } : { type: 'default' };
-    const body = { enabled: $('enabled').checked, forcePreview: $('preview').checked, passcodeEnabled: $('lock').checked,
+    const body = { enabled: $('enabled').checked, forcePreview: $('preview').checked, introEnabled: $('intro-enabled').checked, passcodeEnabled: $('lock').checked,
+      introVideoId: $('intro-video').value || null, introPosterId: $('intro-poster').value || null,
       passcode: $('passcode').value, unlockAt: `${$('date').value}+05:30`, tune, volume: Number($('volume').value) };
     for (const field of ['heading', 'subtitle', 'message', 'closing']) body[field] = $(field).value;
     try { await request('/api/admin/birthday', json('PUT', body)); await load(); status('Birthday settings saved. Preview links use the saved settings.'); }

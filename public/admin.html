@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/admin.css?v=instant-upload-4">
   <script src="/admin.js?v=instant-upload-4" defer></script>
   <script src="/birthday-sound.js" defer></script>
-  <script src="/birthday-admin.js" defer></script>
+  <script src="/birthday-admin.js?v=opening-1" defer></script>
   <link rel="stylesheet" href="/birthday-admin.css">
 </head>
 <body>
@@ -78,6 +78,9 @@
           <div class="birthday-admin-section"><h3>Unlock controls</h3>
             <label class="birthday-check"><input id="birthday-enabled" type="checkbox"> Enable Birthday Surprise</label>
             <label class="birthday-check"><input id="birthday-preview" type="checkbox"> Allow admin preview before unlock</label>
+            <label class="birthday-check"><input id="birthday-intro-enabled" type="checkbox"> Show opening birthday film and poster first</label>
+            <label>Opening film<select id="birthday-intro-video"></select><small>Upload the silent film below, then select it here.</small></label>
+            <label>Opening poster<select id="birthday-intro-poster"></select><small>Upload the birthday poster below, then select it here.</small></label>
             <label>Unlock date and time (IST)<input id="birthday-date" type="datetime-local" step="1" required></label>
             <label class="birthday-check"><input id="birthday-lock" type="checkbox"> Require a secret passcode after unlock</label>
             <label>New passcode <small id="birthday-pass-status">Leave blank to keep the current passcode</small><input id="birthday-passcode" type="password" minlength="4" maxlength="72" autocomplete="new-password"></label>

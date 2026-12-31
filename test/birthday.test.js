@@ -5,11 +5,11 @@ import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
 import { installBirthdayRoutes } from '../lib/birthday.js';
 
-async function fixture(t, initial = {}) {
+async function fixture(t, initial = {}, extraDocs = []) {
   process.env.SESSION_SECRET = 'test-secret-at-least-thirty-two-characters';
   let settings = { _id: 'birthday', ...initial };
   const id = new ObjectId();
-  const docs = [{ _id: id, kind: 'image', caption: 'Memory', order: 1 }];
+  const docs = [{ _id: id, kind: 'image', caption: 'Memory', order: 1 }, ...extraDocs];
   const birthdaySettings = {
     async findOne() { return settings; },
     async updateOne(_filter, update) { settings = { ...settings, ...update.$set }; }
@@ -28,7 +28,9 @@ async function fixture(t, initial = {}) {
     app, birthdaySettings, birthdayMedia, entries: {}, users: {}, systemGalleryId: new ObjectId(),
     requireAdmin(req, res, next) { if (req.get('cookie')?.includes('admin=yes')) next(); else res.sendStatus(401); },
     verifySignedToken: (token) => token === 'yes', parseCookies,
-    streamMedia: (_req, res, doc) => res.send(doc.kind),
+    streamMedia: (req, res, doc) => req.get('range')
+      ? res.status(206).type(doc.kind === 'video' ? 'video/mp4' : 'image/webp').send(Buffer.alloc(32))
+      : res.send(doc.kind),
     saveMedia: () => {}, destroyCloudMedia: () => {}, cloudinary: {},
     memoryUpload: { single: () => (_req, _res, next) => next() },
     birthdayUploadLimiter: (_req, _res, next) => next(),
@@ -79,4 +81,25 @@ test('settings require admin and validate dates, passcodes and music URLs', asyn
   assert.equal(config.config.unlockAt, '2026-12-31T18:30:00.000Z');
   assert.equal(config.config.volume, .7);
   assert.equal(config.config.passcodeHash, undefined);
+});
+
+test('opening film and poster follow the birthday unlock and preview rules', async (t) => {
+  const videoId = new ObjectId();
+  const { url, id } = await fixture(t, { enabled: true, forcePreview: true, unlockAt: '2099-01-01T00:00:00Z' },
+    [{ _id: videoId, kind: 'video' }]);
+  const settings = { enabled: true, forcePreview: true, unlockAt: '2099-01-01T00:00:00Z', heading: 'Birthday',
+    introEnabled: true, introVideoId: String(videoId), introPosterId: String(id) };
+  assert.equal((await fetch(`${url}/api/admin/birthday`, { method: 'PUT', headers: { cookie: 'admin=yes', 'content-type': 'application/json' }, body: JSON.stringify(settings) })).status, 200);
+  assert.equal((await fetch(`${url}/api/birthday/intro/video`)).status, 404);
+  assert.equal((await fetch(`${url}/api/birthday/intro/poster?preview=1`)).status, 404);
+  const headers = { cookie: 'lm_admin_session=yes', range: 'bytes=0-31' };
+  const preview = await (await fetch(`${url}/api/birthday?preview=1&phase=reveal`, { headers })).json();
+  assert.equal(preview.content.intro.videoUrl, '/api/birthday/intro/video?preview=1');
+  const video = await fetch(`${url}${preview.content.intro.videoUrl}`, { headers });
+  assert.equal(video.status, 206);
+  assert.match(video.headers.get('content-type'), /video\/mp4/);
+  assert.equal((await video.arrayBuffer()).byteLength, 32);
+  const poster = await fetch(`${url}${preview.content.intro.posterUrl}`, { headers });
+  assert.equal(poster.status, 206);
+  assert.match(poster.headers.get('content-type'), /image\/webp/);
 });

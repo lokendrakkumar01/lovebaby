@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#180d20">
   <meta name="robots" content="noindex,nofollow">
   <title>Birthday Surprise · My Jaan</title>
-  <link rel="stylesheet" href="/birthday.css?v=celebration-1">
+  <link rel="stylesheet" href="/birthday.css?v=opening-1">
   <script src="/birthday-sound.js?v=celebration-1" defer></script>
-  <script src="/birthday.js?v=celebration-1" defer></script>
+  <script src="/birthday.js?v=opening-1" defer></script>
 </head>
 <body>
   <div class="birthday-atmosphere" aria-hidden="true"></div>
@@ -33,6 +33,24 @@
       <p id="unlock-status" role="status"></p>
     </section>
     <section id="birthday-celebration" hidden>
+      <section id="birthday-opening" class="birthday-opening birthday-panel" aria-label="Birthday opening" hidden>
+        <header class="birthday-opening-heading">
+          <span class="birthday-kicker">A birthday surprise for you</span>
+          <h1>For you, My Jaan ❤️</h1>
+          <span id="opening-step" class="birthday-opening-step">01 / 02 · Birthday film</span>
+        </header>
+        <div class="birthday-opening-stage">
+          <video id="opening-video" playsinline muted preload="none" hidden></video>
+          <img id="opening-poster" alt="Birthday poster with a personal letter, cake and roses" hidden>
+        </div>
+        <div class="birthday-opening-actions">
+          <button id="opening-play" class="birthday-button secondary" type="button">Pause film</button>
+          <button id="opening-view" class="birthday-button secondary" type="button" hidden>View poster full screen</button>
+          <button id="opening-continue" class="birthday-button" type="button">Continue to birthday →</button>
+        </div>
+        <p class="birthday-opening-note">Birthday film · silent playback</p>
+      </section>
+      <div id="birthday-story-content" hidden>
       <div class="birthday-panel birthday-hero">
         <span class="birthday-kicker">Your birthday celebration</span>
         <span id="birthday-poster-date" class="birthday-poster-date"></span>
@@ -69,10 +87,15 @@
         <div id="birthday-gallery-content"></div>
         <p id="birthday-closing" class="birthday-closing"></p>
       </section>
+      </div>
     </section>
     <section id="birthday-disabled" class="birthday-panel" hidden><span class="birthday-kicker">My Jaan</span><h1>Come back soon</h1><p>This surprise is not available yet.</p></section>
     <p id="birthday-error" role="alert" hidden></p>
   </main>
+  <dialog id="opening-poster-dialog" class="birthday-poster-dialog" aria-label="Full screen birthday poster">
+    <div class="birthday-poster-dialog-bar"><span>Birthday poster</span><button id="poster-zoom" class="birthday-button secondary" type="button">Zoom in</button><button id="poster-close" class="birthday-button secondary" type="button">Close</button></div>
+    <div id="poster-viewport" class="birthday-poster-viewport"><img id="poster-large" alt="Full birthday poster"></div>
+  </dialog>
   <button id="birthday-sound-control" class="birthday-sound-control" type="button" hidden>Play sound</button>
   <div id="birthday-confetti" class="birthday-confetti" aria-hidden="true"></div>
   <div id="birthday-viewer" class="birthday-viewer" role="dialog" aria-modal="true" aria-label="Birthday memory viewer" hidden>
