@@ -9,6 +9,8 @@
   let rainTimer = null, rainCleanup = null, bannerTimer = null;
   let openingTimer = null, openingStage = '', filmPausedByUser = false, storyStarted = false;
   let illustratedOpening = false, illustrationRemaining = 8000, illustrationStarted = 0;
+  let currentIntro = null, introRevision = null, refreshInProgress = false;
+  let lastReadySnapshot = null;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -47,6 +49,9 @@
         document.querySelector('.birthday-countdown > p').textContent = `The surprise opens ${date} IST.`;
         tick();
       } else if (data.state === 'ready') {
+        const snapshot = JSON.stringify([data.content, data.media]);
+        if (preview && state === 'celebration' && snapshot === lastReadySnapshot) return;
+        lastReadySnapshot = snapshot;
         const wasCountdown = state === 'countdown';
         const firstReveal = state !== 'celebration';
         showState('celebration');
@@ -57,9 +62,13 @@
         $('birthday-poster-date').textContent = `${posterDate} · A DAY FOR US ♡`;
         letterText = data.content.message; $('birthday-closing').textContent = data.content.closing;
         media = data.media || []; renderFeatured(); renderGallery();
-        if (firstReveal) {
+        const nextRevision = data.content.intro ? JSON.stringify(data.content.intro) : null;
+        const introChanged = nextRevision !== introRevision;
+        currentIntro = data.content.intro || null; introRevision = nextRevision;
+        $('replay-opening').hidden = !currentIntro;
+        if (firstReveal || (preview && introChanged)) {
           if (data.content.intro) startOpening(data.content.intro);
-          else beginStory();
+          else { storyStarted = false; beginStory(); }
         }
         $('birthday-sound-control').hidden = false;
         if (armed || wasCountdown || firstReveal) await playSound();
@@ -80,6 +89,8 @@
     startHeroSequence();
   }
   function startOpening(sources) {
+    clearTimeout(introTimer); clearTimeout(autoTimer); clearTimeout(heroTimer); clearTimeout(letterTurnTimer);
+    clearInterval(heroTyping); clearInterval(typing); heroSequence++;
     storyStarted = false;
     $('birthday-opening').hidden = false; $('birthday-story-content').hidden = true;
     $('opening-poster').src = sources.posterUrl; $('poster-large').src = sources.posterUrl;
@@ -160,6 +171,10 @@
     else { filmPausedByUser = true; video.pause(); $('opening-play').textContent = 'Play film'; }
   });
   $('opening-continue').addEventListener('click', beginStory);
+  $('replay-opening').addEventListener('click', () => {
+    if (!currentIntro) return;
+    startOpening(currentIntro); $('birthday-opening').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('opening-view').addEventListener('click', () => {
     clearTimeout(openingTimer); $('opening-poster-dialog').showModal();
   });
@@ -450,6 +465,11 @@
   });
   setInterval(tick, 250);
   setInterval(() => { if (state === 'countdown' && performance.now() - lastSync > 60000) refresh(); }, 15000);
+  setInterval(() => {
+    if (preview && !document.hidden && state === 'celebration' && !refreshInProgress) {
+      refreshInProgress = true; refresh().finally(() => { refreshInProgress = false; });
+    }
+  }, 10000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearTimeout(introTimer); clearTimeout(autoTimer); clearTimeout(openingTimer);

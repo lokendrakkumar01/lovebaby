@@ -28,7 +28,10 @@
     $('tune-type').value = config.tune?.type || 'default'; $('tune-url').value = config.tune?.url || '';
     $('volume').value = config.volume ?? .5;
     uploadedAudio = config.tune?.type === 'upload' ? { id: config.tune.id, url: `/api/admin/birthday/media/${config.tune.id}` } : null;
-    updateTuneFields(); fillIntroChoices(true); renderMedia();
+    updateTuneFields(); fillIntroChoices(true); renderMedia(); showOpeningStatus();
+  }
+  function showOpeningStatus() {
+    status(`Opening film · ${config?.introVideoId ? 'Set' : 'Not set'} | Poster · ${config?.introPosterId ? 'Set' : 'Not set'}`, $('opening-status'));
   }
   async function refreshMedia() {
     const data = await request('/api/admin/birthday');
@@ -107,6 +110,13 @@
         actions.append(button);
       };
       action('Save details', async () => { await saveItem(item); status('Memory details saved.', $('media-status')); });
+      const field = item.kind === 'video' ? 'introVideoId' : 'introPosterId';
+      action(config?.[field] === item.id ? 'Current opening' : `Set as opening ${item.kind === 'video' ? 'film' : 'poster'}`, async () => {
+        await request('/api/admin/birthday/opening', json('PATCH', { kind: item.kind, id: item.id }));
+        config[field] = item.id; config.introEnabled = true; $('intro-enabled').checked = true;
+        $(item.kind === 'video' ? 'intro-video' : 'intro-poster').value = item.id;
+        renderMedia(); showOpeningStatus(); status('Opening selection saved.', $('media-status'));
+      }, config?.[field] === item.id);
       action('↑ Up', () => reorder(index, -1), index === 0); action('↓ Down', () => reorder(index, 1), index === photos.length - 1);
       action('Delete', async () => {
         if (!confirm('Remove this memory from the birthday collection? Uploaded files will be deleted from Cloudinary.')) return;
