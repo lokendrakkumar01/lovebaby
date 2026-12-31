@@ -229,19 +229,42 @@
   function celebrate() {
     const layer = $('birthday-confetti'); layer.replaceChildren();
     clearInterval(rainTimer); clearTimeout(rainCleanup); clearTimeout(bannerTimer);
+    const gift = document.querySelector('.birthday-gift');
+    gift.classList.remove('is-opening'); void gift.offsetWidth; gift.classList.add('is-opening');
     const banner = document.createElement('div'); banner.className = 'birthday-rain-banner';
     banner.textContent = '🎂 Happy Birthday, My Jaan ❤️'; layer.append(banner);
     bannerTimer = setTimeout(() => banner.remove(), 4200);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const emojis = ['🎂', '🎈', '💖', '🥳', '✨', '💗', '🎉', '🎁', '💕'];
+    const photos = media.filter((item) => item.kind === 'image');
+    let photoIndex = 0, waveNumber = 0;
     const wave = () => {
       if (document.hidden) return;
-      const count = matchMedia('(max-width: 767px)').matches ? 14 : 24;
+      const mobile = matchMedia('(max-width: 767px)').matches;
+      const count = mobile ? 7 : 11;
+      waveNumber++;
       for (let i = 0; i < count; i++) {
-        const piece = document.createElement('i'); const words = i % 4 === 0;
+        const photoBurst = waveNumber === 1 || waveNumber % 2 === 0;
+        const showPhoto = photos.length && photoBurst && i >= count - 2;
+        const piece = document.createElement(showPhoto ? 'img' : 'i');
+        if (showPhoto) {
+          const photo = photos[photoIndex++ % photos.length];
+          piece.src = photo.url; piece.alt = ''; piece.draggable = false;
+          piece.className = 'birthday-rain-photo';
+          piece.style.setProperty('--x', '50vw');
+          piece.style.setProperty('--start-y', '38dvh');
+          piece.style.setProperty('--delay', '0s');
+          piece.style.setProperty('--duration', `${5 + Math.random() * 1.5}s`);
+          piece.style.setProperty('--drift', `${(Math.random() - .5) * (mobile ? 72 : 86)}vw`);
+          piece.addEventListener('error', () => piece.remove(), { once: true });
+          piece.addEventListener('animationend', () => piece.remove(), { once: true });
+          layer.append(piece); continue;
+        }
+        const words = i % 6 === 0;
         piece.className = words ? 'birthday-rain-words' : 'birthday-rain-emoji';
         piece.textContent = words ? 'Happy Birthday' : emojis[Math.floor(Math.random() * emojis.length)];
         piece.style.setProperty('--x', `${Math.random() * (words ? 78 : 96)}vw`);
+        piece.style.setProperty('--start-y', `${-60 + Math.random() * 25}px`);
         piece.style.setProperty('--delay', `${Math.random() * 1.2}s`);
         piece.style.setProperty('--duration', `${3.8 + Math.random() * 2.5}s`);
         piece.style.setProperty('--drift', `${Math.random() * 100 - 50}px`);
@@ -249,7 +272,7 @@
       }
     };
     wave(); rainTimer = setInterval(wave, 1800);
-    rainCleanup = setTimeout(() => { clearInterval(rainTimer); }, 18000);
+    rainCleanup = setTimeout(() => { clearInterval(rainTimer); }, 15000);
   }
   $('enable-sound').addEventListener('click', async () => {
     if (!sound) return;

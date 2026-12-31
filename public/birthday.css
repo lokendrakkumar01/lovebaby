@@ -50,7 +50,7 @@ h1,h2,p{overflow-wrap:anywhere}h1,h2{font-family:Georgia,serif;font-weight:400;l
 .birthday-book-controls .birthday-button{min-height:48px;padding:10px 12px}
 .birthday-book-controls .birthday-button:disabled{opacity:.48}
 @media(max-width:480px){.birthday-book{padding:11px;border-radius:18px}.birthday-book-page{min-height:250px;padding:26px 20px}.birthday-book-heading{font-size:.62rem;letter-spacing:.1em}.birthday-book-controls{gap:8px}.birthday-book-controls .birthday-button{padding:9px 7px;font-size:.82rem}}
-.birthday-confetti .birthday-rain-words,.birthday-confetti .birthday-rain-emoji{position:absolute;top:-60px;left:var(--x);font-style:normal;animation:birthday-rain var(--duration) var(--delay) linear both;will-change:transform}
+.birthday-confetti .birthday-rain-words,.birthday-confetti .birthday-rain-emoji{position:absolute;top:var(--start-y,-60px);left:var(--x);font-style:normal;animation:birthday-rain var(--duration) var(--delay) linear both;will-change:transform}
 .birthday-confetti .birthday-rain-words{font:italic 700 clamp(.85rem,2.6vw,1.5rem) Georgia,serif;white-space:nowrap;color:#ffd4e5;text-shadow:0 0 12px #e66b9c,0 2px 5px #201021}
 .birthday-confetti .birthday-rain-emoji{font-size:clamp(19px,4vw,32px)}
 .birthday-rain-banner{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;width:max-content;max-width:calc(100% - 24px);padding:12px 20px;border:1px solid #ffc8dc9c;border-radius:999px;background:#341a32ed;color:#ffe1ed;text-align:center;font:italic 700 clamp(1rem,3.5vw,1.5rem) Georgia,serif;box-shadow:0 8px 35px #e34c8855;animation:rain-banner 4.2s ease both}
@@ -129,3 +129,18 @@ h1,h2,p{overflow-wrap:anywhere}h1,h2{font-family:Georgia,serif;font-weight:400;l
 }
 @media(max-width:360px){.birthday-opening{padding-left:9px;padding-right:9px}.birthday-opening-music{gap:6px}.birthday-opening-music .birthday-button{padding:8px;font-size:.78rem}}
 @media(prefers-reduced-motion:reduce){.birthday-opening::before{animation:none}}
+.birthday-confetti .birthday-rain-photo{position:absolute;z-index:2;top:var(--start-y,38dvh);left:var(--x,50vw);width:clamp(50px,8vw,92px);height:clamp(68px,11vw,124px);padding:3px;object-fit:contain;border:1px solid #ffe3efbc;border-radius:12px;background:linear-gradient(145deg,#fff7,#e879a838);box-shadow:0 7px 26px #ff82b580,0 0 0 3px #fff2;animation:gift-photo-rain var(--duration,5.5s) var(--delay,0s) cubic-bezier(.25,.55,.48,.98) both;will-change:transform,opacity}
+@keyframes gift-photo-rain{0%{transform:translate(-50%,-18px) scale(.28) rotate(-18deg);opacity:0}9%{transform:translate(-50%,0) scale(1.08) rotate(7deg);opacity:1}19%{transform:translate(-50%,5vh) scale(1) rotate(-4deg);opacity:1}100%{transform:translate(calc(-50% + var(--drift)),78dvh) scale(.72) rotate(18deg);opacity:0}}
+.birthday-confetti .birthday-rain-words{opacity:.72}
+.birthday-confetti .birthday-rain-emoji{opacity:.86}
+.birthday-hero h1,.birthday-hero .birthday-poster-date{position:relative;z-index:16;text-shadow:0 2px 14px #170c20}
+.birthday-gift.is-opening{animation:gift-present .95s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 0 28px #ff8bbabf)}
+.birthday-gift.is-opening .birthday-gift-box::before{transform-origin:50% 100%;animation:gift-lid-open .7s .15s cubic-bezier(.2,.8,.25,1) both}
+.birthday-gift.is-opening .birthday-gift-bow::before{animation:gift-bow-left .72s ease-out both}
+.birthday-gift.is-opening .birthday-gift-bow::after{animation:gift-bow-right .72s ease-out both}
+@keyframes gift-present{0%{transform:scale(.8) translateY(20px);filter:brightness(.65)}48%{transform:scale(1.23) translateY(-10px);filter:brightness(1.4)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes gift-lid-open{to{transform:translateY(-22px) rotate(-24deg)}}
+@keyframes gift-bow-left{to{transform:translate(-14px,-19px) rotate(-52deg)}}
+@keyframes gift-bow-right{to{transform:translate(15px,-22px) scaleX(-1) rotate(55deg)}}
+@media(max-width:767px){.birthday-confetti .birthday-rain-photo{width:clamp(50px,14vw,70px);height:clamp(68px,18vw,94px);border-radius:10px;padding:2px}.birthday-hero h1{font-size:clamp(2rem,10vw,3rem);text-wrap:balance}}
+@media(prefers-reduced-motion:reduce){.birthday-gift.is-opening{animation:none}.birthday-gift.is-opening .birthday-gift-box::before,.birthday-gift.is-opening .birthday-gift-bow::before,.birthday-gift.is-opening .birthday-gift-bow::after{animation:none}}
