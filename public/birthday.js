@@ -11,6 +11,7 @@
   let illustratedOpening = false, illustrationRemaining = 8000, illustrationStarted = 0;
   let currentIntro = null, introRevision = null, refreshInProgress = false;
   let lastReadySnapshot = null;
+  let soundKey = '', soundPending = null, soundMutedByUser = false;
   let refreshing = false, lastSync = 0, previewDeadline = 0, preview = params.get('preview') === '1';
   const endpoint = () => `/api/birthday${preview ? `?preview=1&phase=${encodeURIComponent(params.get('phase') || 'reveal')}` : ''}`;
   const sections = ['countdown', 'locked', 'celebration', 'disabled'];
@@ -25,15 +26,31 @@
     return data;
   }
   function setSound(source, volume) {
-    if (sound) return;
-    sound = new BirthdaySound(source || { type: 'default' }, volume ?? .5);
+    source ||= { type: 'default' };
+    const key = JSON.stringify(source);
+    if (sound && key === soundKey) { sound.setVolume(volume ?? .5); return false; }
+    sound?.dispose(); sound = new BirthdaySound(source, volume ?? .5);
+    soundKey = key; soundPending = null; return true;
   }
   async function playSound() {
-    if (!sound) return;
-    try { await sound.resume(); setSoundLabel('Mute sound'); $('birthday-sound-control').hidden = false; }
-    catch { setSoundLabel('Play sound'); $('birthday-sound-control').hidden = false; }
+    if (!sound || soundMutedByUser) return;
+    if (soundPending) return soundPending;
+    const active = sound;
+    soundPending = active.resume().then(() => {
+      if (sound === active) { setSoundLabel('Mute sound'); $('birthday-sound-control').hidden = !$('birthday-opening').hidden; }
+    }).catch(() => {
+      if (sound === active) { setSoundLabel('Play sound'); $('birthday-sound-control').hidden = !$('birthday-opening').hidden; }
+    }).finally(() => { if (sound === active) soundPending = null; });
+    return soundPending;
   }
-  function setSoundLabel(label) { $('birthday-sound-control').textContent = label; $('viewer-sound').textContent = label; }
+  function setSoundLabel(label) {
+    $('birthday-sound-control').textContent = label; $('viewer-sound').textContent = label;
+    const playing = label === 'Mute sound';
+    $('opening-sound').textContent = playing ? 'Mute song' : 'Play song';
+    $('opening-sound').setAttribute('aria-pressed', String(playing));
+    $('opening-music-status').textContent = playing ? 'Playing with your birthday film' : 'Tap Play song if sound is blocked';
+    document.querySelector('.birthday-opening-music').classList.toggle('is-playing', playing);
+  }
   function now() { return serverBase + performance.now() - clockBase; }
   async function refresh() {
     if (refreshing) return;
@@ -42,7 +59,7 @@
       const data = await request(endpoint());
       serverBase = data.serverNow; clockBase = performance.now(); lastSync = clockBase;
       target = preview && params.get('phase') === 'countdown' ? (previewDeadline ||= Date.parse(data.unlockAt)) : Date.parse(data.unlockAt);
-      setSound(data.tune, data.volume);
+      const soundChanged = setSound(data.tune, data.volume);
       if (data.state === 'countdown') {
         showState('countdown'); $('preview-reveal').hidden = !preview;
         const date = new Date(target).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'long', timeStyle: 'short' });
@@ -71,7 +88,8 @@
           else { storyStarted = false; beginStory(); }
         }
         $('birthday-sound-control').hidden = false;
-        if (armed || wasCountdown || firstReveal) await playSound();
+        if (!firstReveal && soundChanged && (openingStage || storyStarted)) playSound();
+        if (!currentIntro && (armed || wasCountdown || firstReveal)) playSound();
       } else if (data.state === 'locked') {
         const wasCountdown = state === 'countdown'; showState('locked'); $('birthday-sound-control').hidden = false;
         if (wasCountdown) { celebrate(); await playSound(); }
@@ -85,6 +103,8 @@
     storyStarted = true; openingStage = ''; clearTimeout(openingTimer);
     const video = $('opening-video'); video.pause(); video.removeAttribute('src'); video.load();
     $('birthday-opening').hidden = true; $('birthday-story-content').hidden = false;
+    $('birthday-sound-control').hidden = false;
+    if (!sound?.playing) playSound();
     celebrate();
     startHeroSequence();
   }
@@ -93,6 +113,7 @@
     clearInterval(heroTyping); clearInterval(typing); heroSequence++;
     storyStarted = false;
     $('birthday-opening').hidden = false; $('birthday-story-content').hidden = true;
+    $('birthday-sound-control').hidden = true;
     $('opening-poster').src = sources.posterUrl; $('poster-large').src = sources.posterUrl;
     illustratedOpening = !sources.videoUrl;
     illustrationRemaining = 8000;
@@ -107,11 +128,15 @@
     illustrationStarted = performance.now();
     clearTimeout(openingTimer);
     if (!document.hidden) openingTimer = setTimeout(showOpeningPoster, illustrationRemaining);
+    if (!document.hidden) playSound();
   }
   function pauseIllustration() {
     clearTimeout(openingTimer);
     illustrationRemaining = Math.max(0, illustrationRemaining - (performance.now() - illustrationStarted));
     $('opening-illustration').style.animationPlayState = 'paused';
+  }
+  function pauseFilmSound() {
+    if (sound?.playing) { sound.pause(); setSoundLabel('Play sound'); }
   }
   function playOpeningFilm() {
     clearTimeout(openingTimer); openingStage = 'film'; filmPausedByUser = false;
@@ -134,6 +159,7 @@
     $('opening-illustration').hidden = true;
     $('opening-poster').hidden = false; $('opening-view').hidden = false;
     $('opening-step').textContent = '02 / 02 · Birthday poster'; $('opening-play').textContent = 'Replay film';
+    if (!sound?.playing) playSound();
     scheduleOpeningContinue();
   }
   function scheduleOpeningContinue() {
@@ -143,6 +169,7 @@
     }
   }
   $('opening-video').addEventListener('ended', showOpeningPoster);
+  $('opening-video').addEventListener('playing', () => { if (openingStage === 'film') playSound(); });
   $('opening-video').addEventListener('error', showOpeningPoster);
   $('opening-poster').addEventListener('error', () => {
     const poster = $('opening-poster');
@@ -154,6 +181,7 @@
   $('opening-play').addEventListener('click', () => {
     const video = $('opening-video');
     if (openingStage === 'poster') {
+      sound?.rewind(); setSoundLabel('Play sound');
       if (illustratedOpening) { playOpeningFilm(); return; }
       if (video.error) video.load();
       else if (video.readyState) video.currentTime = 0;
@@ -163,12 +191,12 @@
       if (filmPausedByUser) {
         filmPausedByUser = false; runIllustration(); $('opening-play').textContent = 'Pause film';
       } else {
-        filmPausedByUser = true; pauseIllustration(); $('opening-play').textContent = 'Play film';
+        filmPausedByUser = true; pauseIllustration(); pauseFilmSound(); $('opening-play').textContent = 'Play film';
       }
       return;
     }
     if (video.paused) { filmPausedByUser = false; video.play().then(() => { $('opening-play').textContent = 'Pause film'; }).catch(showOpeningPoster); }
-    else { filmPausedByUser = true; video.pause(); $('opening-play').textContent = 'Play film'; }
+    else { filmPausedByUser = true; video.pause(); pauseFilmSound(); $('opening-play').textContent = 'Play film'; }
   });
   $('opening-continue').addEventListener('click', beginStory);
   $('replay-opening').addEventListener('click', () => {
@@ -225,13 +253,17 @@
   }
   $('enable-sound').addEventListener('click', async () => {
     if (!sound) return;
-    try { await sound.arm(); armed = true; $('sound-hint').textContent = 'Sound is ready for the celebration.'; $('enable-sound').textContent = 'Sound enabled ♡'; }
-    catch { $('sound-hint').textContent = 'Sound can be played after the reveal using the sound button.'; }
+    try {
+      await sound.arm(); armed = true;
+      $('sound-hint').textContent = sound.audio ? 'Your birthday song is ready. It will fade in with the film.' : 'Birthday music is ready for the celebration.';
+      $('enable-sound').textContent = 'Sound enabled ♡';
+    } catch { $('sound-hint').textContent = 'Tap Play song on the surprise if the browser blocks sound.'; }
   });
   async function toggleSound() {
-    if (sound?.playing) { sound.pause(); setSoundLabel('Play sound'); }
-    else { armed = true; await playSound(); }
+    if (sound?.playing) { soundMutedByUser = true; sound.pause(); setSoundLabel('Play sound'); }
+    else { soundMutedByUser = false; armed = true; await playSound(); }
   }
+  $('opening-sound').addEventListener('click', toggleSound);
   $('birthday-sound-control').addEventListener('click', toggleSound);
   $('viewer-sound').addEventListener('click', toggleSound);
   $('preview-reveal').addEventListener('click', () => { params.set('phase', 'reveal'); refresh(); });
@@ -476,6 +508,7 @@
       if (openingStage === 'film') {
         if (illustratedOpening && !filmPausedByUser) pauseIllustration();
         else $('opening-video').pause();
+        pauseFilmSound();
       }
       return;
     }

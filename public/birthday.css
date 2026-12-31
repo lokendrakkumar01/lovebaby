@@ -88,3 +88,44 @@ h1,h2,p{overflow-wrap:anywhere}h1,h2{font-family:Georgia,serif;font-weight:400;l
 #opening-illustration.is-playing{animation:illustrated-birthday 8s ease-in-out both}
 @keyframes illustrated-birthday{0%{transform:scale(1);filter:brightness(.75)}35%{transform:scale(1.025);filter:brightness(1.08)}70%{transform:scale(1.015);filter:brightness(1)}100%{transform:scale(1);filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){#opening-illustration.is-playing{animation:none}}
+.birthday-opening-music{display:flex;align-items:center;gap:13px;text-align:left;margin:20px auto 0;padding:12px 15px;max-width:560px;border:1px solid #ffc2db52;border-radius:20px;background:linear-gradient(120deg,#68334d9c,#28192eeb);box-shadow:0 8px 24px #10081738}
+.birthday-music-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:50%;background:#fa84b42b;color:#ffbed8;font-size:1.5rem}
+.birthday-opening-music>div{flex:1;min-width:0}
+.birthday-opening-music strong{color:#ffe0ec;font-size:.94rem}
+.birthday-opening-music p{margin:3px 0 0;color:#dfc3d3;font-size:.78rem;line-height:1.4}
+.birthday-opening-music .birthday-button{flex:none;min-height:44px;padding:8px 14px;font-size:.85rem}
+.birthday-opening-music.is-playing .birthday-music-icon{animation:music-glow 2s ease-in-out infinite}
+@keyframes music-glow{50%{box-shadow:0 0 20px #ff77aa7d;transform:scale(1.05)}}
+@media(max-width:480px){.birthday-opening-music{gap:8px;padding:10px;border-radius:15px}.birthday-music-icon{flex-basis:34px;height:34px}.birthday-opening-music .birthday-button{padding:8px 10px}.birthday-opening-music p{font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.birthday-opening-music.is-playing .birthday-music-icon{animation:none}}
+.birthday-opening{position:relative;isolation:isolate;overflow:hidden;width:min(980px,100%);padding:clamp(19px,4vw,46px);border-radius:clamp(22px,4vw,38px);box-shadow:0 28px 90px #0c061888,0 1px #fff2 inset}
+.birthday-opening::before{position:absolute;z-index:-1;inset:-50%;content:"";pointer-events:none;background:conic-gradient(from 30deg,transparent 0 30%,#ff92bb12 40%,transparent 52% 72%,#bd80ed12 84%,transparent 93%);animation:opening-aura 34s linear infinite}
+@keyframes opening-aura{to{transform:rotate(1turn)}}
+.birthday-opening-heading{position:relative}
+.birthday-opening-heading h1{text-wrap:balance;line-height:1.08}
+.birthday-opening-stage{position:relative;width:min(100%,790px);min-height:clamp(210px,37vw,340px);aspect-ratio:16/10;background:radial-gradient(ellipse at 50% 40%,#70445b,#27192d 77%);border-radius:clamp(18px,3vw,30px)}
+.birthday-opening-stage video,.birthday-opening-stage>img{width:100%;height:100%;min-height:inherit;max-height:min(68dvh,720px);object-fit:contain;object-position:center;border-radius:inherit}
+.birthday-opening-stage #opening-illustration{min-height:0;height:auto;max-height:min(68dvh,720px);width:100%;aspect-ratio:15/11;object-fit:contain;filter:drop-shadow(0 10px 25px #09051077)}
+.birthday-opening-actions{margin-top:clamp(14px,2.5vw,23px)}
+.birthday-opening-actions .birthday-button,.birthday-opening-music .birthday-button{min-height:48px}
+.birthday-opening-music{width:min(100%,560px);margin-top:clamp(15px,2.8vw,24px);padding:13px 16px;border-radius:22px;backdrop-filter:blur(14px)}
+.birthday-opening-note{line-height:1.5;margin-top:13px}
+#birthday-sound-control{z-index:30}
+@media(max-width:767px){
+  .birthday-shell{width:100%;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));}
+  #birthday-celebration{gap:15px}
+  .birthday-opening{min-height:min(100dvh,980px);padding:max(20px,env(safe-area-inset-top)) 13px max(20px,env(safe-area-inset-bottom));border-radius:24px}
+  .birthday-opening-heading h1{font-size:clamp(2rem,10vw,3.15rem);margin:12px 0}
+  .birthday-opening-stage{width:100%;min-height:clamp(210px,51svh,470px);aspect-ratio:auto;margin:18px auto 0;border-radius:20px}
+  .birthday-opening-stage video,.birthday-opening-stage>img{width:100%;height:auto;min-height:0;max-height:clamp(210px,51svh,470px);object-fit:contain}
+  .birthday-opening-stage #opening-illustration{width:100%;height:auto;max-height:clamp(210px,51svh,470px);aspect-ratio:15/11}
+  .birthday-opening-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+  .birthday-opening-actions .birthday-button{min-width:0;min-height:48px;padding:10px 8px;font-size:.84rem;line-height:1.25}
+  .birthday-opening-actions #opening-continue{grid-column:1/-1;grid-row:1}
+  .birthday-opening-music{gap:9px;padding:11px;border-radius:17px;margin-top:15px}
+  .birthday-opening-music strong{font-size:.87rem}
+  .birthday-opening-music p{max-width:27ch;font-size:.72rem}
+  .birthday-opening-music .birthday-button{min-height:46px;padding:9px 12px}
+}
+@media(max-width:360px){.birthday-opening{padding-left:9px;padding-right:9px}.birthday-opening-music{gap:6px}.birthday-opening-music .birthday-button{padding:8px;font-size:.78rem}}
+@media(prefers-reduced-motion:reduce){.birthday-opening::before{animation:none}}

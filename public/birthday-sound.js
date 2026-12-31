@@ -5,14 +5,14 @@
 window.BirthdaySound = class BirthdaySound {
   constructor(source = { type: 'default' }, volume = .5) {
     this.source = source; this.volume = volume; this.context = null; this.audio = null;
-    this.timer = null; this.fade = null; this.playing = false; this.master = null; this.voices = [];
+    this.timer = null; this.fade = null; this.playing = false; this.master = null; this.voices = []; this.audioArmed = false;
     if (source.url) { this.audio = new Audio(source.url); this.audio.preload = 'auto'; this.audio.loop = true; this.audio.volume = volume; }
   }
   async arm() {
     if (this.audio) {
       this.audio.muted = true;
-      try { await this.audio.play(); this.audio.pause(); this.audio.currentTime = 0; }
-      finally { this.audio.muted = false; }
+      await this.audio.play();
+      this.audioArmed = true;
       return;
     }
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -31,9 +31,14 @@ window.BirthdaySound = class BirthdaySound {
   async play() {
     if (this.playing) return;
     if (this.audio) {
-      this.audio.volume = 0; await this.audio.play(); this.playing = true;
+      if (!this.audioArmed || this.audio.paused) await this.audio.play();
+      this.audioArmed = false;
+      this.audio.muted = false; this.audio.volume = 0; this.playing = true;
       let step = 0; clearInterval(this.fade);
-      this.fade = setInterval(() => { this.audio.volume = this.volume * Math.min(1, ++step / 12); if (step >= 12) clearInterval(this.fade); }, 50);
+      this.fade = setInterval(() => {
+        this.audio.volume = this.volume * Math.min(1, ++step / 18);
+        if (step >= 18) clearInterval(this.fade);
+      }, 65);
       return;
     }
     await this.arm();
@@ -62,11 +67,21 @@ window.BirthdaySound = class BirthdaySound {
   pause() {
     this.playing = false; clearTimeout(this.timer); clearInterval(this.fade); this.timer = null;
     this.voices.forEach((voice) => { try { voice.stop(); } catch {} }); this.voices = [];
-    if (this.audio) this.audio.pause();
+    if (this.audio) { this.audio.pause(); this.audio.muted = false; this.audioArmed = false; }
     if (this.master) this.master.gain.setTargetAtTime(0, this.context.currentTime, .025);
+  }
+  rewind() {
+    this.pause();
+    if (this.audio && this.audio.readyState) {
+      try { this.audio.currentTime = 0; } catch {}
+    }
   }
   async resume() {
     await this.play();
   }
-  dispose() { this.pause(); if (this.context) this.context.close().catch(() => {}); }
+  dispose() {
+    this.pause();
+    if (this.audio) { this.audio.removeAttribute('src'); this.audio.load(); }
+    if (this.context) this.context.close().catch(() => {});
+  }
 };
